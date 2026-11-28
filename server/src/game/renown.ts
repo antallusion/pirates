@@ -36,6 +36,7 @@ import { grantSpeedups } from './base.ts';
 import { giveGoods } from './director.ts';
 import { BEAST_PLURAL, isCreature } from '../../../shared/src/data/bestiary.ts';
 import type { CreatureId } from '../../../shared/src/data/bestiary.ts';
+import { isMentor } from './mentorids.ts';
 
 export interface RenownProfile {
   /** Ships sunk or taken by kind: 'crown', 'league', 'confederacy', 'brokers', 'pirate', 'ghost'. */
@@ -205,10 +206,10 @@ function flushWeek(game: Game): void {
   d.rows.clear();
 }
 
-function tops(board: Record<string, WeekRow>, i: number, n: number): { account: number; name: string; value: number }[] {
+function tops(game: Game, board: Record<string, WeekRow>, i: number, n: number): { account: number; name: string; value: number }[] {
   return Object.entries(board)
     .map(([a, r]) => ({ account: Number(a), name: r.name, value: Math.round((r.v[i] ?? 0) * 10) / 10 }))
-    .filter((r) => r.value > 0)
+    .filter((r) => r.value > 0 && !isMentor(game, r.account, r.name)) // (no «Наставник» on a table: owner, 2026-11-28)
     .sort((a, b) => b.value - a.value || a.account - b.account)
     .slice(0, n);
 }
@@ -218,7 +219,7 @@ interface WeekHist { week: number; list: { kind: WeeklyKind; region: RegionId; t
 /** The week is over: its tables into the book, the first three paid by letter. */
 export function closeWeek(game: Game, week: number): void {
   const board = game.db.getKv<Record<string, WeekRow>>(boardKey(week)) ?? {};
-  const list = weeklyChallenges(week).map((c, i) => ({ ...c, top: tops(board, i, WEEKLY_TOP) }));
+  const list = weeklyChallenges(week).map((c, i) => ({ ...c, top: tops(game, board, i, WEEKLY_TOP) }));
   const hist = game.db.getKv<WeekHist[]>('weekly_hist') ?? [];
   if (hist.some((h) => h.week === week)) return;
   hist.push({ week, list });
@@ -254,14 +255,14 @@ export function weeklyView(game: Game, s: PlayerSession): WeeklyView {
   const board = game.db.getKv<Record<string, WeekRow>>(boardKey(week)) ?? {};
   const mine = board[s.accountId]?.v ?? [0, 0, 0];
   const challenges = weeklyChallenges(week).map((c, i) => {
-    const all = tops(board, i, 10_000);
+    const all = tops(game, board, i, 10_000);
     const at = all.findIndex((x) => x.account === s.accountId);
     return { kind: c.kind, region: c.region, mine: Math.round((mine[i] ?? 0) * 10) / 10, place: at >= 0 ? at + 1 : null, top: all.slice(0, WEEKLY_TOP).map(({ name, value }) => ({ name, value })) };
   });
   const last = (game.db.getKv<WeekHist[]>('weekly_hist') ?? []).find((h) => h.week === week - 1);
   return {
     week, endsIn: Math.max(0, Math.round(((week + 1) * WEEK_MS - game.wallNow()) / 1000)), challenges,
-    last: last ? last.list.map((c) => ({ kind: c.kind, region: c.region, top: c.top.slice(0, 3).map(({ name, value }) => ({ name, value })) })) : null,
+    last: last ? last.list.map((c) => ({ kind: c.kind, region: c.region, top: c.top.filter((t) => !isMentor(game, t.account, t.name)).slice(0, 3).map(({ name, value }) => ({ name, value })) })) : null,
     prizes: WEEKLY_PRIZES,
   };
 }

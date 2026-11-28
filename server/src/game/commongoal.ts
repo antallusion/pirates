@@ -8,6 +8,7 @@ import { dayOf } from '../../../shared/src/data/dailies.ts';
 import type { Game } from './Game.ts';
 import type { PlayerSession } from './player.ts';
 import type { QuestEvent } from './quests.ts';
+import { isMentor } from './mentorids.ts';
 
 export interface CommonState {
   day: number;
@@ -120,7 +121,7 @@ export function commonView(game: Game, accountId: number): { kind: CommonKind; t
   const st = load(game);
   const end = (st.day + 1) * 86_400_000;
   // The day's three busiest hands, by name.
-  const leaders = Object.entries(st.hands).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([acc, n]) => ({ name: st.names?.[acc] ?? '?', n }));
+  const leaders = Object.entries(st.hands).filter(([acc]) => !isMentor(game, acc, st.names?.[acc])).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([acc, n]) => ({ name: st.names?.[acc] ?? '?', n }));
   return { kind: st.kind, target: st.target, progress: st.progress, mine: st.hands[String(accountId)] ?? 0, done: st.done, endsIn: Math.max(0, Math.round((end - game.wallNow()) / 1000)), leaders };
 }
 

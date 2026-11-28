@@ -44,6 +44,7 @@ import { act } from './tacbattle.ts';
 import { frameOf } from './cosmetics.ts'; // docs/32 §12
 import type { TacSideInput } from './tacbattle.ts';
 import { startTactical } from './tactical.ts';
+import { isMentor } from './mentorids.ts'; // (no place on the ladder: owner, 2026-11-28)
 
 const KEY = 'arena';
 const DAY = 86_400_000;
@@ -595,7 +596,7 @@ function matchQueue(game: Game): void {
  *  the Hall of the Colosseum and the chronicle; the table begins again. */
 function closeSeason(game: Game): void {
   const S = store(game);
-  const table = Object.entries(S.rows).filter(([, r]) => r.n >= ARENA_MIN_BOUTS).sort((a, b) => b[1].r - a[1].r || b[1].w - a[1].w || Number(a[0]) - Number(b[0]));
+  const table = Object.entries(S.rows).filter(([acc, r]) => r.n >= ARENA_MIN_BOUTS && !isMentor(game, acc, r.name)).sort((a, b) => b[1].r - a[1].r || b[1].w - a[1].w || Number(a[0]) - Number(b[0]));
   table.forEach(([acc, r], i) => {
     const rw = arenaReward(i + 1, r.r);
     (S.owed[acc] ??= []).push({ season: S.season, place: i + 1, rating: r.r, glory: rw.glory, hours: rw.hours, ...(rw.title ? { title: rw.title } : {}), ...(rw.pennant ? { pennant: true } : {}), ...(i === 0 ? { champion: true } : {}) });
@@ -669,7 +670,7 @@ export function applyArenaTitles(game: Game, s: PlayerSession): void {
 
 /** The Hall of the Colosseum in the Pantheon (seasons.ts seasonView): each season's champion. */
 export function arenaHall(game: Game): { name: string; season: number }[] {
-  return store(game).hall.map((m) => ({ name: m.name, season: m.season + 1 }));
+  return store(game).hall.filter((m) => !isMentor(game, m.acc, m.name)).map((m) => ({ name: m.name, season: m.season + 1 }));
 }
 
 // ------------------------------------------------------------------ what she sees
@@ -691,7 +692,7 @@ const tables = new WeakMap<Store, { at: number; rows: [string, Row][] }>();
 function tableOf(game: Game, S: Store): [string, Row][] {
   const c = tables.get(S);
   if (c && game.now - c.at < 1) return c.rows;
-  const rows = Object.entries(S.rows).filter(([, r]) => r.n > 0).sort((a, b) => b[1].r - a[1].r || b[1].w - a[1].w || Number(a[0]) - Number(b[0]));
+  const rows = Object.entries(S.rows).filter(([acc, r]) => r.n > 0 && !isMentor(game, acc, r.name)).sort((a, b) => b[1].r - a[1].r || b[1].w - a[1].w || Number(a[0]) - Number(b[0]));
   tables.set(S, { at: game.now, rows });
   return rows;
 }
@@ -719,7 +720,7 @@ export function arenaView(game: Game, s: PlayerSession): ArenaView | undefined {
     ...(q !== undefined ? { queue: { since: q, n: L.queue.size } } : {}),
     ...(b ? { draft: draftView(game, b, s.accountId) } : {}),
     why, table,
-    ...(S.champion ? { champion: { name: S.champion.name, season: S.champion.season + 1 } } : {}),
+    ...(S.champion && !isMentor(game, S.champion.acc, S.champion.name) ? { champion: { name: S.champion.name, season: S.champion.season + 1 } } : {}),
     ...(last ? { last } : {}),
   };
 }

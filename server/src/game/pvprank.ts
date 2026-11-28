@@ -30,6 +30,7 @@ import { creditPremium } from './premium.ts';
 import { battleRating, captainShip } from './pvp.ts';
 import type { ShipEntity } from './ship.ts';
 import { TEST_NAME } from './siterating.ts';
+import { isMentor } from './mentorids.ts';
 import { privateerOf } from './patent.ts'; // «Каперский патент» (owner, 2026-11-02)
 import { PATENT_PVP_MUL } from '../../../shared/src/data/patent.ts';
 
@@ -209,9 +210,10 @@ interface Entry { acc: number; name: string; captain: string; level: number; gui
 
 interface ProfileLike { captain?: string; level?: number; pvpr?: unknown }
 
-/** Kept off the tables: the load-test's and the testers' accounts, and any the owner hides (siterating.ts's rule). */
+/** Kept off the tables: the load-test's and the testers' accounts, any the owner hides (siterating.ts's rule), and the
+ *  «Наставники» (owner, 2026-11-28: no place, no prize, no line in the season's news). */
 function hiddenCap(game: Game, acc: number, name: string): boolean {
-  if (TEST_NAME.test(name.trim())) return true;
+  if (TEST_NAME.test(name.trim()) || isMentor(game, acc, name)) return true;
   const list = [...(process.env.SITE_HIDDEN ?? '').split(','), ...(game.db.getKv<(string | number)[]>('site_hidden') ?? [])].map((x) => String(x).trim().toLowerCase()).filter(Boolean);
   return list.includes(String(acc)) || list.includes(name.trim().toLowerCase());
 }
@@ -398,7 +400,7 @@ export function pastSeasons(game: Game, hidden?: (acc: number, name: string) => 
   if (!st) return [];
   return [...st.seasons].filter((x) => x.done).reverse().map((x) => ({
     month: x.m, label: monthLabel(x.m),
-    top: x.top.filter((r) => !hidden?.(r.acc, r.name)).map((r) => ({ rank: r.rank, name: r.name, captain: r.captain, level: r.level, pts: r.pts, kills: r.kills, deaths: r.deaths, guild: r.guild })),
+    top: x.top.filter((r) => !hidden?.(r.acc, r.name) && !isMentor(game, r.acc, r.name)).map((r) => ({ rank: r.rank, name: r.name, captain: r.captain, level: r.level, pts: r.pts, kills: r.kills, deaths: r.deaths, guild: r.guild })),
   }));
 }
 
@@ -452,7 +454,7 @@ export function pvpRankView(game: Game, s: PlayerSession): PvpRankView {
   const r = rankOf(game, s.profile!);
   const list = monthTable(game);
   const others = list.filter((e) => e.acc !== s.accountId);
-  const me: Entry | null = r.season.pts > 0 ? { acc: s.accountId, name: s.name, captain: s.profile!.captain, level: s.profile!.level, guild: null, t: r.season } : null;
+  const me: Entry | null = r.season.pts > 0 && !isMentor(game, s.accountId, s.name) ? { acc: s.accountId, name: s.name, captain: s.profile!.captain, level: s.profile!.level, guild: null, t: r.season } : null;
   const merged = me ? [...others, me].sort(sortEntries) : others;
   const st = cached(game);
   const last = st?.seasons.filter((x) => x.done).at(-1);
@@ -460,7 +462,7 @@ export function pvpRankView(game: Game, s: PlayerSession): PvpRankView {
     month: r.m, daysLeft: daysLeft(game.wallNow()), season: { ...r.season }, all: { ...r.all },
     rank: me ? merged.indexOf(me) + 1 : null, streak: r.streak, best: r.best,
     top: merged.slice(0, 10).map((e, i) => rowOf(e, i + 1)), ranked: merged.length,
-    last: last ? { month: last.m, top: last.top.slice(0, 3).map((x) => ({ rank: x.rank, name: x.name, captain: x.captain, level: x.level, pts: x.pts, kills: x.kills, deaths: x.deaths })) } : null,
+    last: last ? { month: last.m, top: last.top.filter((x) => !isMentor(game, x.acc, x.name)).slice(0, 3).map((x) => ({ rank: x.rank, name: x.name, captain: x.captain, level: x.level, pts: x.pts, kills: x.kills, deaths: x.deaths })) } : null,
   };
 }
 

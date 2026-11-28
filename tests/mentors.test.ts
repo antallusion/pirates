@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PROTOCOL_VERSION } from '../shared/src/constants.ts';
 import type { WsConnection } from '../server/src/net/websocket.ts';
-import { MENTORS, Mentors } from '../server/src/game/mentors.ts';
+import { MENTORS, Mentors, isMentorAccount } from '../server/src/game/mentors.ts';
 import type { EgressFetch } from '../server/src/net/egress.ts';
 import { FakeConn, makeGame, steps } from './helpers.ts';
 
@@ -32,6 +32,9 @@ test('mentors: three captains under their plain names come aboard, a ship each, 
   for (const m of mt.list) {
     assert.ok(['Сильвер', 'Мэй', 'Гром'].includes(m.s.name));
     assert.ok(m.s.profile && m.s.ship, `${m.def.name} has a captain and a ship`);
+    // (her account written for the tables that leave the three out: mentorids.ts, owner 2026-11-28)
+    assert.equal(game.db.getKv<Record<string, number>>('mentors:accounts')?.[m.def.name], m.s.accountId);
+    assert.ok(isMentorAccount(game, m.s.accountId));
   }
   for (let i = 0; i < 12; i++) {
     steps(game, 100); // (five seconds of the sea)

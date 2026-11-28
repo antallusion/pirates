@@ -27,6 +27,7 @@ import type { PlayerSession, Profile } from './player.ts';
 import { chronicle } from './renown.ts';
 import { seasonId } from './seasons.ts';
 import { townLevel } from './town.ts';
+import { isMentor } from './mentorids.ts';
 
 interface Dig {
   until: number;
@@ -211,8 +212,10 @@ export function grailFound(game: Game, s: PlayerSession, island: Island): void {
   a.grails = (a.grails ?? 0) + 1;
   const level = s.ship?.shipLevel ?? 1;
   const book = game.db.getKv<{ season: number; n: number }>('h4:grails');
-  const first = !book || book.season !== season;
-  game.db.setKv('h4:grails', { season, n: first ? 1 : book!.n + 1 });
+  // (a «Наставник»'s find is never the season's first, nor counted: owner, 2026-11-28)
+  const mentor = isMentor(game, s.accountId, s.name);
+  const first = !mentor && (!book || book.season !== season);
+  if (!mentor) game.db.setKv('h4:grails', { season, n: first ? 1 : book!.n + 1 });
   chronicle(game, first ? `${s.name} has found the first Grail of the season on ${island.name}.` : `${s.name} has found a Grail on ${island.name}.`);
   // The season's first find is the whole sea's news (docs/17, after H5): every captain at sea hears it — each still
   // hunts a Grail of her own, at her own spot.

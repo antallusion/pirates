@@ -44,6 +44,7 @@ import { hiddenSpot } from './questspot.ts';
 import { relicPartDrop } from './relics.ts';
 import type { ShipEntity } from './ship.ts';
 import { openSea } from './wrecks.ts';
+import { isMentor } from './mentorids.ts';
 
 const WEEK_MS = 7 * 86_400_000;
 const HOUR_MS = 3_600_000;
@@ -1140,9 +1141,9 @@ function weekBump(game: Game, s: PlayerSession, d: { tier?: number; banked?: num
   game.db.setKv('blight_week', w);
 }
 
-/** The board's order: marks banked, then the highest tier, then captains sunk. */
-function ranked(w: Week): [string, WeekRow][] {
-  return Object.entries(w.rows).sort((a, b) => b[1].banked - a[1].banked || b[1].tier - a[1].tier || b[1].sunk - a[1].sunk);
+/** The board's order: marks banked, then the highest tier, then captains sunk (no «Наставник» on it: 2026-11-28). */
+function ranked(game: Game, w: Week): [string, WeekRow][] {
+  return Object.entries(w.rows).filter(([acc, r]) => !isMentor(game, acc, r.name)).sort((a, b) => b[1].banked - a[1].banked || b[1].tier - a[1].tier || b[1].sunk - a[1].sunk);
 }
 
 /** The week turns: its three are named, their titles theirs for the week to come, their marks owed (paid when each
@@ -1151,7 +1152,7 @@ function weekTurn(game: Game, force = false): void {
   const w = weekOf(game);
   const now = Math.floor(game.wallNow() / WEEK_MS);
   if (w.week === now && !force) return;
-  const top = ranked(w).filter(([, r]) => r.banked > 0 || r.sunk > 0 || r.tier > 1).slice(0, 3);
+  const top = ranked(game, w).filter(([, r]) => r.banked > 0 || r.sunk > 0 || r.tier > 1).slice(0, 3);
   const hon: Honours = { week: now, top: {} };
   top.forEach(([acc, row], i) => {
     hon.top[acc] = { place: i, paid: false };
@@ -1189,7 +1190,7 @@ function weekSync(game: Game, s: PlayerSession, r: BlightSave, now = false): voi
 }
 
 function weekView(game: Game, acc: number): BlightWeekRow[] {
-  const all = ranked(weekOf(game));
+  const all = ranked(game, weekOf(game));
   const out: BlightWeekRow[] = all.slice(0, 10).map(([a, r]) => ({ name: r.name, tier: r.tier, banked: r.banked, sunk: r.sunk, ...(Number(a) === acc ? { me: true as const } : {}) }));
   if (!out.some((x) => x.me)) {
     const mine = all.find(([a]) => Number(a) === acc);

@@ -51,6 +51,9 @@ import { hullsFor } from '../../../shared/src/data/shiplevel.ts';
 import type { ShipClassId } from '../../../shared/src/data/ships.ts';
 import { shipBandOf } from '../../../shared/src/data/xpcurve.ts';
 import { WAR_LADDER, outfitCaptain } from './outfit.ts';
+import { MENTOR_ACCOUNTS_KEY, MENTOR_IDS, forgetMentorAccounts, isMentorName } from './mentorids.ts';
+// (who they are, for every table that leaves them out: owner, 2026-11-28)
+export { isMentor as isMentorCaptain, isMentorAccount, isMentorName } from './mentorids.ts';
 
 export interface MentorDef {
   /** Owner, 2026-11-13 (later the same day): «давай уберем приставку "Наставник" вообще, пусть будут имена просто». */
@@ -65,22 +68,19 @@ export interface MentorDef {
 
 export const MENTORS: MentorDef[] = [
   {
-    name: 'Сильвер',
-    was: 'Наставник Сильвер',
+    ...MENTOR_IDS[0],
     captain: 'corsair',
     ship: 'Старая Чайка',
     persona: 'Ты — Сильвер, наставник, старый корсар, ворчливый, но добрый. Говоришь коротко, с морскими словечками, любишь подтрунить над салагами, но всегда помогаешь по делу. Любимое — абордаж и охота на пиратов.',
   },
   {
-    name: 'Мэй',
-    was: 'Наставница Мэй',
+    ...MENTOR_IDS[1],
     captain: 'navigator',
     ship: 'Лунная Тропа',
     persona: 'Ты — Мэй, наставница, штурман и картограф, весёлая и тёплая. Объясняешь понятно, по шагам, подбадриваешь новичков, любишь острова, клады и торговлю. Иногда шутишь.',
   },
   {
-    name: 'Гром',
-    was: 'Наставник Гром',
+    ...MENTOR_IDS[2],
     captain: 'reaver',
     ship: 'Бешеный Кит',
     persona: 'Ты — Гром, наставник, громогласный налётчик, азартный и прямой. Зовёшь всех в бой на боссов, к логовам тварей и в общие походы, хвалишь за смелость. Отвечаешь бодро и коротко.',
@@ -126,7 +126,7 @@ const DOING_GAP = 45;
 /** A campaign step not done in this long (the sea's seconds) is credited (play). */
 export const PLAY_STUCK = 12 * 60;
 
-const isMentor = (name: string) => MENTORS.some((m) => m.name === name || m.was === name);
+const isMentor = isMentorName;
 
 /** A connection in this process: what the server sends, read for the chat and the world's news; snapshots dropped. */
 class MentorConn implements GameConn {
@@ -290,6 +290,13 @@ export class Mentors {
       tokens[m.def.name] = msg.token;
       delete tokens[m.def.was];
       this.game.db.setKv('mentors:tokens', tokens);
+      // (her account, for the tables that leave the three out: mentorids.ts)
+      const accs = this.game.db.getKv<Record<string, number>>(MENTOR_ACCOUNTS_KEY) ?? {};
+      if (accs[m.def.name] !== m.s.accountId) {
+        accs[m.def.name] = m.s.accountId;
+        this.game.db.setKv(MENTOR_ACCOUNTS_KEY, accs);
+        forgetMentorAccounts(this.game);
+      }
       // (the account made as «Наставник …»: her plain name)
       if (m.s.name !== m.def.name && !applyRename(this.game, m.s.accountId, m.def.name)) console.warn(`[mentors] the name ${m.def.name} is taken: ${m.s.name} kept`);
       if (!msg.hasCaptain) m.conn.push({ t: 'create_captain', captain: m.def.captain, shipName: m.def.ship, tutorial: false });

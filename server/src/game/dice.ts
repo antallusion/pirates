@@ -19,6 +19,7 @@ import { deliver } from './post.ts';
 import { fresh } from './onboarding.ts';
 import { raftMoored } from './blight.ts'; // docs/40
 import { RAFT_TABLE } from '../../../shared/src/data/blight.ts';
+import { isMentorName } from './mentorids.ts';
 
 /** Where she sits down to the dice: the port she lies in, or the Raft of the Blight she is moored at (docs/40 §5 — the
  *  Raft is no port; its tables are kept under RAFT_TABLE). */
@@ -401,7 +402,8 @@ function weekWin(game: Game, name: string): void {
 
 /** The week's top: the tavern's board. */
 export function weekBoard(game: Game): { name: string; wins: number }[] {
-  return Object.entries(weekOf(game).wins).map(([name, wins]) => ({ name, wins })).sort((a, b) => b.wins - a.wins).slice(0, 5);
+  // (no «Наставник» on the board, nor Master of Dice: owner, 2026-11-28)
+  return Object.entries(weekOf(game).wins).filter(([name]) => !isMentorName(name)).map(([name, wins]) => ({ name, wins })).sort((a, b) => b.wins - a.wins).slice(0, 5);
 }
 
 /** The week turns: its best player is named Master of Dice. */

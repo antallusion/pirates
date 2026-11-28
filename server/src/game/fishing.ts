@@ -36,6 +36,7 @@ import type { PlayerSession, Profile } from './player.ts';
 import type { ShipEntity } from './ship.ts';
 import { holidayCatch } from './holidays.ts';
 import { sagaNote } from './saga.ts';
+import { isMentor } from './mentorids.ts';
 
 export interface Shoal {
   id: number;
@@ -364,7 +365,7 @@ function landCatch(game: Game, s: PlayerSession, fish: FishId, kg: number, units
   else if (!fought && !quiet) game.sendTo(s, { t: 'toast', msg: `Into the net: ${def.name[0]} ×${got}`, kind: 'good' });
   if (best && (fought || def.trophy)) game.sendTo(s, { t: 'toast', msg: `Your best ${def.name[0]} yet: ${Math.round(kg * 10) / 10} kg!`, kind: 'gold' });
   // The sea's record for the kind: a fish fought on the line, or a trophy in the net.
-  if (fought || def.trophy) {
+  if ((fought || def.trophy) && !isMentor(game, s.accountId, s.name)) { // (no «Наставник» holds a record: 2026-11-28)
     const rec = game.db.getKv<Record<string, { name: string; kg: number }>>('fish_records') ?? {};
     if (kg > (rec[fish]?.kg ?? 0)) {
       rec[fish] = { name: s.name, kg: Math.round(kg * 10) / 10 };
@@ -794,5 +795,6 @@ export function fishingView(p: Profile): FishingView {
 }
 
 export function fishRecords(game: Game): Record<string, { name: string; kg: number }> {
-  return game.db.getKv<Record<string, { name: string; kg: number }>>('fish_records') ?? {};
+  const all = game.db.getKv<Record<string, { name: string; kg: number }>>('fish_records') ?? {};
+  return Object.fromEntries(Object.entries(all).filter(([, r]) => !isMentor(game, null, r.name)));
 }

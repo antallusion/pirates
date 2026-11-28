@@ -36,6 +36,7 @@ import { aiAct, buildStacks, checkOver, lossesOf, newBattle, tacHurt, tacPush } 
 import type { TacBattle, TacSideInput, TacStack } from './tacbattle.ts';
 import type { HeroBattle } from '../../../shared/src/data/hero.ts';
 import type { CaptainId } from '../../../shared/src/data/captains.ts';
+import { isMentor } from './mentorids.ts';
 
 const KINDS = new Set<LairKind>(SEAL_KINDS);
 const BOARD_KEY = 'seal_board';
@@ -337,6 +338,7 @@ function noteBest(game: Game, s: PlayerSession, seal: SealRec, lv: number, round
   const week = sealWeek(game);
   const better = (a: { lv: number; rounds: number } | undefined) => !a || lv > a.lv || (lv === a.lv && rounds < a.rounds);
   if (seal.best?.week !== week || better(seal.best)) seal.best = { week, lv, rounds };
+  if (isMentor(game, s.accountId, s.name)) return; // (no «Наставник» on the week's table: 2026-11-28)
   const b = board(game);
   const row = b.rows.find((r) => r.acc === s.accountId);
   if (!row) b.rows.push({ acc: s.accountId, name: s.name, lv, rounds });
@@ -348,7 +350,7 @@ function noteBest(game: Game, s: PlayerSession, seal: SealRec, lv: number, round
 
 /** The week's first ten (hers marked). */
 export function sealBoard(game: Game, acc?: number): SealRow[] {
-  return board(game).rows.slice(0, 10).map((r) => ({ name: r.name, lv: r.lv, rounds: r.rounds, ...(r.acc === acc ? { you: true } : {}) }));
+  return board(game).rows.filter((r) => !isMentor(game, r.acc, r.name)).slice(0, 10).map((r) => ({ name: r.name, lv: r.lv, rounds: r.rounds, ...(r.acc === acc ? { you: true } : {}) }));
 }
 
 // ------------------------------------------------------------------ the view and the card

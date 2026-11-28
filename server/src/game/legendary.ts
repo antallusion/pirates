@@ -20,6 +20,7 @@ import type { Game } from './Game.ts';
 import type { PlayerSession } from './player.ts';
 import type { ShipEntity } from './ship.ts';
 import { sendEvents } from './events.ts';
+import { isMentor } from './mentorids.ts';
 
 const DAY = 24 * 3600_000;
 const GLORY_MS = 48 * 3600_000;
@@ -99,7 +100,9 @@ function complete(game: Game, id: LegendaryId): void {
   const def = LEGENDARY[id];
   const st = store(game);
   const rec = st[id];
-  const [account, top] = Object.entries(rec.contrib).sort((a, b) => b[1].value - a[1].value)[0];
+  // (a «Наставник» is never the one who brought the most, while any captain brought anything: 2026-11-28)
+  const all = Object.entries(rec.contrib).sort((a, b) => b[1].value - a[1].value);
+  const [account, top] = all.find(([acc, c]) => !isMentor(game, acc, c.name)) ?? all[0];
   rec.status = 'owned';
   rec.owner = Number(account);
   rec.ownerName = top.name;
@@ -294,7 +297,7 @@ export function legendaryViews(game: Game, s: PlayerSession): LegendaryView[] {
   return LEGENDARY_IDS.map((id) => {
     const def = LEGENDARY[id];
     const rec = st[id];
-    const top = Object.values(rec.contrib).sort((a, b) => b.value - a.value).slice(0, 3);
+    const top = Object.entries(rec.contrib).filter(([acc, c]) => !isMentor(game, acc, c.name)).map(([, c]) => c).sort((a, b) => b.value - a.value).slice(0, 3);
     return {
       id, name: def.name, base: SHIP_CLASSES[def.base].name, boss: def.boss, port: game.portById(def.port)?.name ?? def.port, status: rec.status,
       owner: rec.ownerName, gift: def.gift, price: def.price,

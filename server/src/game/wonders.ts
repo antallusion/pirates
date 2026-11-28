@@ -13,6 +13,7 @@ import type { PlayerSession } from './player.ts';
 import { tattooCount } from './tattoos.ts';
 import { sagaNote } from './saga.ts';
 import { badName, NAME_BAD } from '../../../shared/src/namefilter.ts';
+import { isMentor } from './mentorids.ts';
 
 interface Rec {
   first: string;
@@ -47,7 +48,9 @@ function discover(game: Game, s: PlayerSession, w: WonderDef): void {
   game.sendTo(s, { t: 'toast', msg: `A wonder of the sea: ${wonderName(game, w)}.`, kind: 'gold' });
   sagaNote(game, s, 'wonder', [wonderName(game, w)]);
   game.grantXp(s, pointsXp(s.profile!.level, 250), null);
-  if (!recs[w.id]) {
+  // (a «Наставник» is never its first finder — and an unnamed find of theirs written before is free again: 2026-11-28)
+  const held = recs[w.id] && !(isMentor(game, recs[w.id].account, recs[w.id].first) && !recs[w.id].named);
+  if (!held && !isMentor(game, s.accountId, s.name)) {
     recs[w.id] = { first: s.name, account: s.accountId, named: null, at: game.wallNow() };
     game.db.setKv('wonders', recs);
     p.gold += 500;
@@ -105,7 +108,7 @@ export function wondersView(game: Game, s: PlayerSession): WondersView {
   const byId = new Map(wondersOf(game).map((w) => [w.id, w]));
   return {
     total: wondersOf(game).length,
-    found: (p.wonders ?? []).map((id) => byId.get(id)!).filter(Boolean).map((w) => ({ id: w.id, kind: w.kind, name: wonderName(game, w), region: w.region, x: w.x, y: w.y, first: recs[w.id]?.first ?? null, canName: recs[w.id]?.account === s.accountId && !recs[w.id]?.named })),
+    found: (p.wonders ?? []).map((id) => byId.get(id)!).filter(Boolean).map((w) => ({ id: w.id, kind: w.kind, name: wonderName(game, w), region: w.region, x: w.x, y: w.y, first: recs[w.id] && !isMentor(game, recs[w.id].account, recs[w.id].first) ? recs[w.id].first : null, canName: recs[w.id]?.account === s.accountId && !recs[w.id]?.named })),
     near: ship ? wondersOf(game).filter((w) => Math.abs(w.x - ship.state.x) < NEAR_R && Math.abs(w.y - ship.state.y) < NEAR_R).map((w) => ({ id: w.id, kind: w.kind, x: w.x, y: w.y })) : [],
   };
 }

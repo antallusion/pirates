@@ -25,6 +25,7 @@ import type { ShipEntity } from './ship.ts';
 import { shoreEvents } from './shorebosses.ts';
 import { zoneBossEvents } from './zonebosses.ts';
 import { invasionEvents } from './invasions.ts';
+import { isMentor } from './mentorids.ts';
 
 export type EventKind = 'armada' | 'blockade' | 'storm_century' | 'new_island' | 'epidemic' | HappeningKind;
 
@@ -516,6 +517,7 @@ function eruption(game: Game, e: WorldEvent): boolean {
     for (const s of game.sessions) {
       const sh = s.ship;
       if (!sh || !s.profile || sh.docked || dist(sh.state.x, sh.state.y, is.x, is.y) > is.radius + 400) continue;
+      if (isMentor(game, s.accountId, s.name)) continue; // (a «Наставник» is never first ashore: 2026-11-28)
       nameIsland(game, e, s);
       return true;
     }

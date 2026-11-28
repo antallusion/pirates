@@ -24,6 +24,7 @@ import { groupOfAccount } from './party.ts';
 import type { PlayerSession } from './player.ts';
 import type { ShipEntity } from './ship.ts';
 import { sagaNote } from './saga.ts';
+import { isMentorName } from './mentorids.ts';
 
 interface Run {
   id: number;
@@ -312,8 +313,9 @@ function endRun(game: Game, run: Run): void {
   record(game, names, run.cleared, glory(run.cleared, run.boons));
 }
 
-function record(game: Game, names: string[], depth: number, gl: number): void {
-  if (depth <= 0) return;
+function record(game: Game, all: string[], depth: number, gl: number): void {
+  const names = all.filter((n) => !isMentorName(n)); // (no «Наставник» on the board: owner, 2026-11-28)
+  if (depth <= 0 || !names.length) return;
   const week = Math.floor(game.wallNow() / WEEK_MS);
   const b = game.db.getKv<{ week: number; rows: { names: string[]; depth: number; glory: number }[] }>('descent_board');
   const rows = b?.week === week ? b.rows : [];
@@ -328,7 +330,7 @@ function record(game: Game, names: string[], depth: number, gl: number): void {
 
 export function weekBoard(game: Game): { names: string[]; depth: number; glory: number }[] {
   const b = game.db.getKv<{ week: number; rows: { names: string[]; depth: number; glory: number }[] }>('descent_board');
-  return b?.week === Math.floor(game.wallNow() / WEEK_MS) ? b.rows : [];
+  return b?.week === Math.floor(game.wallNow() / WEEK_MS) ? b.rows.filter((r) => r.names.some((n) => !isMentorName(n))).map((r) => ({ ...r, names: r.names.filter((n) => !isMentorName(n)) })) : [];
 }
 
 /** She leaves of her own will. */

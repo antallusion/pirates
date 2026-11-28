@@ -15,6 +15,7 @@ import { monthOf } from '../../../shared/src/data/pvprank.ts';
 import { monthTally, pastSeasons } from './pvprank.ts';
 import type { Game } from './Game.ts';
 import { powerOfSave } from './power.ts';
+import { isMentor } from './mentorids.ts';
 import type { PowerSave } from './power.ts';
 import type { PowerScore } from '../../../shared/src/data/power.ts';
 import type { PowerBoard, PowerRankView } from '../../../shared/src/powerproto.ts';
@@ -206,7 +207,9 @@ export class SiteRating {
     return this.snap;
   }
 
-  private sorted(b: Exclude<Board, 'guilds'>, caps: Cap[]): Cap[] {
+  private sorted(b: Exclude<Board, 'guilds'>, all: Cap[]): Cap[] {
+    // (the «Наставники» stand on no board: owner, 2026-11-28 — their card and «в сети» stay)
+    const caps = all.filter((c) => !isMentor(this.game, c.acc, c.name));
     const by = (f: (c: Cap) => number[]) => [...caps].sort((x, y) => {
       const a = f(x), c = f(y);
       for (let i = 0; i < a.length; i++) if (a[i] !== c[i]) return c[i] - a[i];
@@ -239,7 +242,7 @@ export class SiteRating {
 
   private guildBoard(caps: Cap[], at: number): BoardView {
     {
-      const lv = new Map(caps.map((c) => [c.acc, c.level]));
+      const lv = new Map(caps.filter((c) => !isMentor(this.game, c.acc, c.name)).map((c) => [c.acc, c.level]));
       const rows = Object.values(this.game.guilds.store(this.game).guilds)
         .map((g) => {
           const ms = g.members.filter((m) => lv.has(m.account));
@@ -324,7 +327,7 @@ export class SiteRating {
 
   /** The PvP seasons closed (newest first): each month's top ten, the hidden left out, no account ids. */
   pvpSeasons(): ReturnType<typeof pastSeasons> {
-    return pastSeasons(this.game, (acc, name) => this.hidden(acc, name));
+    return pastSeasons(this.game, (acc, name) => this.hidden(acc, name) || isMentor(this.game, acc, name));
   }
 
   /** A public captain's PvP tally this month (the site's profile): null for none. */

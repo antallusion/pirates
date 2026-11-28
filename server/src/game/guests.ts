@@ -9,6 +9,7 @@ import type { Game } from './Game.ts';
 import { trophies } from './estate.ts';
 import type { Holding } from './holdings.ts';
 import type { PlayerSession } from './player.ts';
+import { isMentor } from './mentorids.ts';
 
 export const DRINK_COST = 20;
 const WEEK_MS = 7 * 86_400_000;
@@ -154,7 +155,7 @@ export function invite(game: Game, s: PlayerSession, name: string, on: boolean):
 
 /** The week's islands, by their guests. */
 export function islandBoard(game: Game): { owner: string; island: string; score: number }[] {
-  return Object.values(game.holdings.map(game)).filter((h) => h.owned && h.owner.kind === 'player').map((h) => ({ owner: h.owner.name, island: game.world.islands[h.island]?.name ?? '?', score: score(game, h as GuestHolding) }))
+  return Object.values(game.holdings.map(game)).filter((h) => h.owned && h.owner.kind === 'player' && !isMentor(game, h.owner.id, h.owner.name)).map((h) => ({ owner: h.owner.name, island: game.world.islands[h.island]?.name ?? '?', score: score(game, h as GuestHolding) }))
     .filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 5);
 }
 

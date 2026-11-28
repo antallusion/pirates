@@ -27,6 +27,7 @@ import { relicPartDrop } from './relics.ts';
 import { chronicle } from './renown.ts';
 import type { ShipEntity } from './ship.ts';
 import { seasonXp } from './seasonpass.ts';
+import { isMentor } from './mentorids.ts';
 
 /** What a ship of the Choir's invasion carries (ShipEntity.invader): the invasion and its wave, or the tide's region
  *  she patrols. */
@@ -278,7 +279,7 @@ export function invasionWon(game: Game): void {
   const reg = REGIONS[c.region].name;
   news(game, `${reg} holds: the Choir's fleet is broken. Every hand in its defence is paid.`, 'gold');
   chronicle(game, `The Choir's invasion of ${reg} is beaten off.`);
-  const top = Object.entries(c.hands).sort((a, b) => b[1] - a[1]).slice(0, INVASION_PART.top).map(([acc]) => acc);
+  const top = Object.entries(c.hands).filter(([acc]) => !isMentor(game, acc, c.names[acc])).sort((a, b) => b[1] - a[1]).slice(0, INVASION_PART.top).map(([acc]) => acc);
   for (const [acc, hands] of Object.entries(c.hands)) {
     const part = c.level >= INVASION_PART.level && top.includes(acc) && game.invasions.rng.chance(INVASION_PART.chance);
     S.owed[acc] = { hands: (S.owed[acc]?.hands ?? 0) + hands, level: c.level, part: part || S.owed[acc]?.part };
@@ -421,7 +422,7 @@ export function invasionView(game: Game, s: PlayerSession): InvasionView {
     cur: {
       stage: warn ? 'warn' : 'on', region: c.region, x: c.x, y: c.y, level: c.level, wave: c.wave, waves: INV_WAVES, afloat: game.invasions.live.size, beaten: c.beaten, total: c.total,
       mine: c.hands[String(s.accountId)] ?? 0, endsIn: Math.max(0, Math.round(((warn ? c.startAt : c.endsAt) - wall) / 1000)),
-      leaders: Object.entries(c.hands).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([acc, n]) => ({ name: c.names[acc] ?? '?', n })),
+      leaders: Object.entries(c.hands).filter(([acc]) => !isMentor(game, acc, c.names[acc])).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([acc, n]) => ({ name: c.names[acc] ?? '?', n })),
     },
   };
 }

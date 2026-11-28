@@ -56,6 +56,7 @@ import { tattooCount } from './tattoos.ts';
 import type { HeroBattle } from '../../../shared/src/data/hero.ts';
 import type { CaptainId } from '../../../shared/src/data/captains.ts';
 import { seasonXp as passXp } from './seasonpass.ts'; // «Сезонная карта» (owner, 2026-10-30)
+import { isMentor } from './mentorids.ts';
 
 /** Within this of the great one's spot (and the boats' reach of its island's shore) the land key lands against it. */
 export const SHORE_BOSS_REACH = 1100;
@@ -342,8 +343,9 @@ function shoreEnd(game: Game, s: PlayerSession, r: Rising, won: boolean, bt: Tac
   game.toastShip(ship, `${name} is beaten on ${isl}: ${pay.silver} silver, the land's spoils${loot.shore!.trophy ? ` and a trophy: ${trophy}` : ''}.`, 'gold');
   game.addRumor(r.x, r.y, `${s.name} beat ${name} on ${isl}.`);
   // The first on the server goes in the book, and the whole sea hears of it.
+  // (never a «Наставник»'s: the first stays for a captain, and one of theirs written before is free again — 2026-11-28)
   const firsts = game.db.getKv<Record<string, { name: string; at: number }>>('shore_firsts') ?? {};
-  if (!firsts[r.kind]) {
+  if ((!firsts[r.kind] || isMentor(game, null, firsts[r.kind].name)) && !isMentor(game, s.accountId, s.name)) {
     firsts[r.kind] = { name: s.name, at: wall };
     game.db.setKv('shore_firsts', firsts);
     loot.shore!.first = true;

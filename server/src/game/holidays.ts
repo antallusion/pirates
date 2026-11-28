@@ -29,6 +29,7 @@ import { deliver } from './post.ts';
 import type { ShipEntity } from './ship.ts';
 import { sagaNote } from './saga.ts';
 import { opsHoliday } from './liveops.ts';
+import { isMentor } from './mentorids.ts';
 
 interface Scores {
   key: string;
@@ -122,7 +123,7 @@ function endHoliday(game: Game, key: string): void {
   sc.paid = true;
   game.db.setKv('holiday_scores', sc);
   if (id !== 'herring_run' && id !== 'powder_night') return;
-  const top = Object.entries(sc.pts).sort((a, b) => b[1].pts - a[1].pts).slice(0, TOURNAMENT_PRIZES.length);
+  const top = Object.entries(sc.pts).filter(([acct, r]) => !isMentor(game, acct, r.name)).sort((a, b) => b[1].pts - a[1].pts).slice(0, TOURNAMENT_PRIZES.length);
   top.forEach(([acct], i) => {
     const prize = TOURNAMENT_PRIZES[i];
     deliver(game, Number(acct), { from: def.name[0], subject: `${def.name[0]}: place ${i + 1} in the tournament.`, body: `Your prize for ${def.name[0]}: ${prize} silver.`, gold: prize, goods: null });
@@ -254,7 +255,7 @@ function sendHoliday(game: Game, s: PlayerSession): void {
     view = { id: null, next: n.id, nextIn: Math.ceil((n.start - game.wallNow()) / 1000), endsIn: 0, board: [], mine: 0, kegs: [] };
   } else {
     const sc = scores(game, `${h.id}:${h.start}`);
-    const board = Object.values(sc.pts).sort((a, b) => b.pts - a.pts).slice(0, 5);
+    const board = Object.entries(sc.pts).filter(([acct, r]) => !isMentor(game, acct, r.name)).map(([, r]) => r).sort((a, b) => b.pts - a.pts).slice(0, 5);
     const ship = s.ship;
     const kegs: [number, number][] = [];
     if (ship && !ship.docked) for (const list of S.kegs.values()) for (const k of list) if (Math.hypot(k.x - ship.state.x, k.y - ship.state.y) < 3000) kegs.push([k.x, k.y]);

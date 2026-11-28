@@ -25,6 +25,7 @@ import { deliver as mail } from './post.ts';
 import type { PlayerSession } from './player.ts';
 import type { ShipEntity } from './ship.ts';
 import { ownTrade } from './ownstock.ts';
+import { isMentor } from './mentorids.ts';
 
 const DAY = 24 * 3600_000;
 const WEEK = 7 * DAY;
@@ -497,6 +498,6 @@ export function empireView(game: Game, s: PlayerSession): EmpireView {
     offices: g ? Object.keys(g.offices).filter((p) => (g.offices[p] ?? 0) >= game.wallNow()) : [],
     lots: book.lots.map((l, i) => ({ index: i, good: GOODS[l.good].name, region: REGIONS[l.region].name, top: Math.max(0, ...Object.values(l.bids).map((b) => b.amount)), mine: l.bids[s.accountId]?.amount ?? 0 })),
     licences: book.active.map((l) => ({ good: GOODS[l.good].name, region: REGIONS[l.region].name, holder: l.holderName ?? '', mine: l.holder === s.accountId })),
-    empires: Object.values(board).sort((a, b) => b.profit - a.profit).slice(0, 10),
+    empires: Object.entries(board).filter(([acc, x]) => !isMentor(game, acc, x.name)).map(([, x]) => x).sort((a, b) => b.profit - a.profit).slice(0, 10),
   };
 }

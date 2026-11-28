@@ -42,6 +42,7 @@ import { riseTen, tenEnd, tenHint, tenIncoming, tenPart, tenSecond, tenSinking, 
 import type { TenState } from './bosses10.ts';
 import { seasonXp as passXp } from './seasonpass.ts'; // «Сезонная карта» (owner, 2026-10-30)
 import { passBossXp } from '../../../shared/src/data/seasonpass.ts';
+import { isMentor, isMentorName } from './mentorids.ts';
 
 /** A fight's entities: the body; the Kraken's arms, the Whale's heart, the Mother's cores, the Admiral's line, the
  *  adds; and the six of 2026-10-03's (bosses10.ts): the Changeling's false shapes, the Prelate's bell spires, the
@@ -1461,12 +1462,15 @@ export function reward(game: Game, f: Fight, x: number, y: number): void {
   let total = 0;
   for (const c of f.contrib.values()) total += scoreOf(f, c);
   const names: string[] = [];
+  /** The captains of it but the «Наставники»: who may be first on the seas (owner, 2026-11-28). */
+  const people: string[] = [];
   const wall = game.wallNow();
   const ranked = [...f.contrib.entries()].sort((a, b) => scoreOf(f, b[1]) - scoreOf(f, a[1]));
   for (const [account, c] of ranked) {
     const share = total > 0 ? scoreOf(f, c) / total : 0;
     if (share < 0.01 && scoreOf(f, c) < 5) continue;
     names.push(c.name);
+    if (!isMentor(game, account, c.name)) people.push(c.name);
     const s = game.sessionByAccount(account);
     const p = s?.profile;
     if (!s || !p) continue;
@@ -1527,11 +1531,15 @@ export function reward(game: Game, f: Fight, x: number, y: number): void {
   for (const s of game.sessions) if (s.ship && !f.contrib.has(s.accountId) && dist(s.ship.state.x, s.ship.state.y, x, y) < 20000) game.sendTo(s, { t: 'toast', msg: `WORLD: ${def.name} was slain by ${who}.`, kind: 'info' });
   // The first kill on the server goes in the book (the Pantheon, Phase 9).
   const firsts = game.db.getKv<Record<string, { names: string[]; at: number }>>('boss_firsts') ?? {};
-  if (!firsts[def.id] && names.length) {
-    firsts[def.id] = { names: names.slice(0, 20), at: wall };
+  // (a kill by the «Наставники» alone is not the first: the first stays for a captain to take — and one written so
+  // before is free again)
+  const taken = firsts[def.id]?.names.some((n) => !isMentorName(n));
+  if (!taken && people.length) {
+    firsts[def.id] = { names: people.slice(0, 20), at: wall };
     game.db.setKv('boss_firsts', firsts);
     onFirstKill(game, def.id); // the keel of a legendary ship
-    for (const s of game.sessions) game.sendTo(s, { t: 'toast', msg: `FIRST ON THE SEAS: ${def.name} falls for the first time — to ${who}.`, kind: 'gold' });
+    const firstWho = people.slice(0, 4).join(', ') + (people.length > 4 ? ` and ${people.length - 4} more` : '');
+    for (const s of game.sessions) game.sendTo(s, { t: 'toast', msg: `FIRST ON THE SEAS: ${def.name} falls for the first time — to ${firstWho}.`, kind: 'gold' });
   }
   game.log(`[boss] ${f.kind} slain by ${names.length} captains`);
 }

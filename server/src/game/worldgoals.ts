@@ -15,6 +15,7 @@ import type { Game } from './Game.ts';
 import type { PlayerSession } from './player.ts';
 import { chronicle } from './renown.ts';
 import type { ShipEntity } from './ship.ts';
+import { isMentor } from './mentorids.ts';
 
 export interface WorldGoal {
   id: number;
@@ -179,7 +180,7 @@ export function worldGoalsView(game: Game, accountId: number): WorldGoalView[] {
     id: g.id, kind: g.kind, target: g.target, progress: g.progress,
     port: g.port ? game.portById(g.port)?.name ?? g.port : null,
     mine: g.hands[String(accountId)] ?? 0, min: worldGoalMin(g.target), hands: Object.keys(g.hands).length, done: g.done, endsIn,
-    leaders: Object.entries(g.hands).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([acc, n]) => ({ name: g.names[acc] ?? '?', n })),
+    leaders: Object.entries(g.hands).filter(([acc]) => !isMentor(game, acc, g.names[acc])).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([acc, n]) => ({ name: g.names[acc] ?? '?', n })),
   }));
 }
 

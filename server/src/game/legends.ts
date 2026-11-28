@@ -9,6 +9,7 @@ import { seasonView } from './seasons.ts';
 import { legendaryViews } from './legendary.ts';
 import type { Game } from './Game.ts';
 import type { PlayerSession } from './player.ts';
+import { isMentorName } from './mentorids.ts';
 
 export function legendsView(game: Game, s: PlayerSession): LegendsView {
   const p = s.profile!;
@@ -20,6 +21,7 @@ export function legendsView(game: Game, s: PlayerSession): LegendsView {
     shards: p.ritualShards,
     season: seasonView(game, s),
     legendary: legendaryViews(game, s),
-    firsts: Object.entries(firsts).filter(([id]) => BOSSES[id as BossId]).map(([id, f]) => ({ boss: BOSSES[id as BossId].name, names: f.names, at: f.at })),
+    // (the «Наставники» named in no first: owner, 2026-11-28)
+    firsts: Object.entries(firsts).filter(([id, f]) => BOSSES[id as BossId] && f.names.some((n) => !isMentorName(n))).map(([id, f]) => ({ boss: BOSSES[id as BossId].name, names: f.names.filter((n) => !isMentorName(n)), at: f.at })),
   };
 }

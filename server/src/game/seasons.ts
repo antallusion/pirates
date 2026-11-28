@@ -14,6 +14,7 @@ import type { ShipEntity } from './ship.ts';
 import { applyThroneTitles, throneHall } from './citadels.ts'; // docs/19 E8: the Masters of the Throne
 import { applyArenaTitles, arenaHall } from './arena.ts'; // docs/19 E14: the Champions of the Colosseum
 import { badName, NAME_BAD } from '../../../shared/src/namefilter.ts';
+import { isMentor, isMentorName } from './mentorids.ts';
 
 const DAY = 24 * 3600_000;
 const SEASON_MS = SEASON_DAYS * DAY;
@@ -143,10 +144,10 @@ function flushBoard(game: Game): void {
   game.db.setKv(key, board);
 }
 
-function tops(board: Record<string, BoardRow>, stat: SeasonStat, n: number): { account: number; name: string; value: number }[] {
+function tops(game: Game, board: Record<string, BoardRow>, stat: SeasonStat, n: number): { account: number; name: string; value: number }[] {
   return Object.entries(board)
     .map(([a, r]) => ({ account: Number(a), name: r.name, value: Math.round(r.stats[stat] ?? 0) }))
-    .filter((r) => r.value > 0)
+    .filter((r) => r.value > 0 && !isMentor(game, r.account, r.name)) // (no «Наставник» on a table or in the Pantheon: owner, 2026-11-28)
     .sort((a, b) => b.value - a.value)
     .slice(0, n);
 }
@@ -155,7 +156,7 @@ function tops(board: Record<string, BoardRow>, stat: SeasonStat, n: number): { a
 export function closeSeason(game: Game, id: number): void {
   const board = game.db.getKv<Record<string, BoardRow>>(`season_board:${id}`) ?? {};
   const tables: SeasonHistory['tables'] = {};
-  for (const stat of Object.keys(STAT_NAMES) as SeasonStat[]) tables[stat] = tops(board, stat, 10).map(({ name, value }) => ({ name, value }));
+  for (const stat of Object.keys(STAT_NAMES) as SeasonStat[]) tables[stat] = tops(game, board, stat, 10).map(({ name, value }) => ({ name, value }));
   const hist: SeasonHistory = { season: id, theme: themeOf(id), tables };
   if (themeOf(id) === 'war') {
     const w = game.db.getKv<{ crown: number; confederacy: number }>(`season_war:${id}`) ?? { crown: 0, confederacy: 0 };
@@ -168,7 +169,7 @@ export function closeSeason(game: Game, id: number): void {
   game.db.setKv('season_history', history.slice(-40));
   const pantheon = game.db.getKv<PantheonMember[]>('pantheon') ?? [];
   for (const [hall, def] of Object.entries(HALLS) as [HallId, (typeof HALLS)[HallId]][]) {
-    for (const t of tops(board, def.stat, 3)) {
+    for (const t of tops(game, board, def.stat, 3)) {
       if (pantheon.some((m) => m.account === t.account && m.hall === hall && m.season === id)) continue;
       pantheon.push({ account: t.account, name: t.name, hall, season: id, value: t.value });
     }
@@ -262,7 +263,7 @@ function refreshBadge(game: Game, s: PlayerSession): void {
 export function shanty(game: Game): string | null {
   const hist = (game.db.getKv<SeasonHistory[]>('season_history') ?? []).at(-1);
   const t = hist?.tables ?? {};
-  const pick = (stat: SeasonStat) => t[stat]?.[0]?.name;
+  const pick = (stat: SeasonStat) => t[stat]?.find((r) => !isMentorName(r.name))?.name;
   return shantyText({ sunk: pick('sunk'), monsters: pick('monsters'), trade: pick('trade'), abyss: pick('abyss') });
 }
 
@@ -273,9 +274,9 @@ export function seasonView(game: Game, s: PlayerSession): SeasonView {
   const theme = themeOf(id);
   flushBoard(game);
   const board = game.db.getKv<Record<string, BoardRow>>(`season_board:${id}`) ?? {};
-  const tables = (Object.keys(STAT_NAMES) as SeasonStat[]).map((stat) => ({ stat: STAT_NAMES[stat], rows: tops(board, stat, 5).map(({ name, value }) => ({ name, value })) }));
+  const tables = (Object.keys(STAT_NAMES) as SeasonStat[]).map((stat) => ({ stat: STAT_NAMES[stat], rows: tops(game, board, stat, 5).map(({ name, value }) => ({ name, value })) }));
   const pantheon = game.db.getKv<PantheonMember[]>('pantheon') ?? [];
-  const halls = (Object.keys(HALLS) as HallId[]).map((h) => ({ hall: HALLS[h].name, members: pantheon.filter((m) => m.hall === h).map((m) => ({ name: m.name, season: m.season + 1 })) }));
+  const halls = (Object.keys(HALLS) as HallId[]).map((h) => ({ hall: HALLS[h].name, members: pantheon.filter((m) => m.hall === h && !isMentor(game, m.account, m.name)).map((m) => ({ name: m.name, season: m.season + 1 })) }));
   halls.push({ hall: 'The Hall of the Throne', members: throneHall(game) }); // docs/19 E8: the Masters of the Throne
   halls.push({ hall: 'The Hall of the Colosseum', members: arenaHall(game) }); // docs/19 E14: the Champions of the Colosseum
   let next: { level: number; reward: string } | null = null;

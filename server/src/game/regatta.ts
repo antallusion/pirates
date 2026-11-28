@@ -11,6 +11,7 @@ import { isLand } from '../../../shared/src/world/worldgen.ts';
 import type { Game } from './Game.ts';
 import type { PlayerSession } from './player.ts';
 import { sagaNote } from './saga.ts';
+import { isMentor } from './mentorids.ts';
 
 interface Entrant {
   account: number;
@@ -220,7 +221,7 @@ function finish(game: Game, s: PlayerSession, r: Race, e: Entrant, place: number
   const recs = game.db.getKv<Record<string, { name: string; sec: number }[]>>('regatta_records') ?? {};
   const list = recs[r.port] ?? [];
   const best = list[0]?.sec ?? Infinity;
-  list.push({ name: s.name, sec: Math.round(e.finished! * 10) / 10 });
+  if (!isMentor(game, s.accountId, s.name)) list.push({ name: s.name, sec: Math.round(e.finished! * 10) / 10 }); // (no «Наставник» holds a record: 2026-11-28)
   recs[r.port] = list.sort((a, b) => a.sec - b.sec).slice(0, 5);
   game.db.setKv('regatta_records', recs);
   if (e.finished! < best) game.sendTo(s, { t: 'toast', msg: `A course record: ${time}!`, kind: 'gold' });
@@ -241,7 +242,7 @@ export function regattaView(game: Game, s: PlayerSession): RegattaView {
     port: r.port, phase: r.phase, startsIn: Math.max(0, Math.round((r.startWall - game.wallNow()) / 1000)), signedUp: !!e,
     buoys: r.buoys, next: e && !e.out && e.finished === null && r.phase === 'running' ? e.next : null, passed: e?.passed ?? 0,
     time: r.phase === 'running' && e && e.finished === null ? Math.round(game.now - r.startGame) : e?.finished ?? null,
-    entrants: r.entrants.size, records: recs[r.port] ?? [],
+    entrants: r.entrants.size, records: (recs[r.port] ?? []).filter((x) => !isMentor(game, null, x.name)),
   };
 }
 
