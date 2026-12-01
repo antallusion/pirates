@@ -165,3 +165,15 @@ body.watch-quay #tc-act, body.watch-quay #tc-actrow, body.watch-quay .act-btn { 
   #hud-step:not(.hidden) { font-size: 11px; padding: 2px 8px; max-width: min(520px, 58vw); }
   #hud-step .st-h, #hud-step .st-n { display: none; } /* (the phone: the step's own words first, the quest's name in the title) */
 }
+
+/* ---- the daily invitation to the new GRAVETIDE (client/src/ui/newworld.ts, 2026-12-01): the day's word in the top
+   stack — its title, one line and two buttons; on a short screen the title and the buttons in one row */
+#hud-newworld .nw-head b { font-family: var(--serif); font-size: 15px; color: var(--brass, #c8a24a); }
+#hud-newworld .nw-line { font-size: 12px; line-height: 1.35; color: var(--bone, #e8e0cc); margin: 2px 0 6px; }
+#hud-newworld .nw-act { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+@media (max-height: 520px) {
+  #hud-newworld:not(.hidden) { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 6px; }
+  #hud-newworld .nw-line { display: none; }
+  #hud-newworld .nw-head b { font-size: 13px; }
+  #hud-newworld .nw-act .btn { height: 24px; min-height: 0; padding: 0 8px; font-size: 11px; }
+}

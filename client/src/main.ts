@@ -220,6 +220,7 @@ import { webCheckouts } from './checkout.ts';
 import { vkIdLoginButton, vkIdReturn } from './vkid.ts'; // «Войти через VK ID» on the website (docs/36 §8)
 import { tgInvoices, tgLoginButton, tgStart } from './tg.ts'; // Telegram: the Mini App, «Войти через Телеграм», Stars (docs/27)
 import { inVk, mayFullscreen, vkStart } from './vk.ts';
+import { initNewWorldInvite } from './ui/newworld.ts'; // the daily invitation to the new GRAVETIDE (2026-12-01)
 import { gateFrames, mediaSleeps, onLifecycle, pauseApp, resumeApp, soundSleeps } from './lifecycle.ts'; // the game asleep out of sight (docs/36) // the VK Mini App: its sign-in, no fullscreen of the game's own (docs/36)
 import { ResearchWindow } from './ui/research.ts'; // the yard's tree of hulls (owner, 2026-10-04; docs/20)
 import { AdvCard } from './ui/advcard.ts'; // docs/17 H4
@@ -5334,6 +5335,12 @@ const TM_IDLE = 6000;
 /** A click's choices on a desk (forum 45: no longer the hover's) go after this long untouched. */
 const TM_IDLE_DESK = 15000;
 /** The ring on the sea's other things (forum 45): ui/thingring.ts. */
+// The daily invitation to the new GRAVETIDE (owner, 2026-12-01): once a day, free at sea, a card in the top stack.
+initNewWorldInvite({
+  inVk,
+  free: () => inGame && !modal && !!state.self && !state.self.dockedAt && !state.boardTac && !state.boardFight && !state.voyage && !!document.getElementById('hud-watch')?.classList.contains('hidden'),
+});
+
 initThingRing({
   state: () => state,
   sx: (x) => renderer.sx(x),

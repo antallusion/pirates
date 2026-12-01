@@ -934,6 +934,8 @@ function stepGain(game: Game, s: PlayerSession, st: QuestStep, ev: QuestEvent): 
       return ev.k === 'build' ? 1 : 0;
     // the opening (owner, 2026-10-19): the shops of any harbour; a neutral stack of the sea or a lair of the land's
     case 'buy':
+      // (2026-12-01: men signed on for the ship's army are the same lesson of «guns or hands» as the tavern's desk)
+      if (st.shop === 'arms' && ev.k === 'recruit' && ev.n > 0) return 1;
       return ev.k === 'buy' && ev.shop === st.shop && (!st.port || st.port === ev.port) ? 1 : 0;
     case 'neutral':
       return ev.k === 'neutral' || ev.k === 'lair' ? 1 : 0;
