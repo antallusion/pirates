@@ -3,6 +3,7 @@
 // bought for the island with its treasury — attacked by the sea's pirates (reckoned by a letter far from their owner,
 // fought for real near her), insured by the League, protected by the law of the waters; the Counting House's place.
 
+import { ISLAND_CACHE_VOLUME } from '../shared/src/data/holdings.ts';
 import { test } from 'node:test';
 import { GOODS } from '../shared/src/data/goods.ts';
 import assert from 'node:assert/strict';
@@ -68,8 +69,8 @@ function sail(game: Game, id: string, maxSec: number): void {
 test('a haul caravan brings the outposts’ stores home to the island without its captain, and the hull back to her berth', () => {
   const { game } = makeGame();
   const { s, home, outpost } = estate(game, 'Caravan Cora');
-  // (200 fish: 50 m³ since the volume table of 2026-11-02 — more than the bare island's cache of 30 m³)
-  outpostById(game, outpost)!.store = { fish: 200 };
+  // (300 fish: 75 m³ — more than the bare island's cache, 60 m³ since forum post 177; 30 m³ before)
+  outpostById(game, outpost)!.store = { fish: 300 };
   assert.equal(launchCaravan(game, s, order({ ships: [0], task: 'haul', outposts: [outpost] })), null);
   assert.equal(s.profile!.berths.length, 0, 'the fluyt sails');
   const id = Object.keys(caravans(game))[0];
@@ -79,11 +80,11 @@ test('a haul caravan brings the outposts’ stores home to the island without it
   // The bare island keeps only a small cache: she waits at anchor with the rest until there is room.
   const h = ownIsland(game, s.accountId)!;
   assert.ok(caravanById(game, id), 'at anchor');
-  assert.equal(h.store.fish, Math.floor(30 / GOODS.fish.volume));
+  assert.equal(h.store.fish, Math.floor(ISLAND_CACHE_VOLUME / GOODS.fish.volume));
   h.buildings.push({ id: 'warehouse', condition: 1, unpaid: false });
   sail(game, id, 5);
   assert.equal(caravanById(game, id), undefined, 'home');
-  assert.equal(h.store.fish, 200, 'the outpost’s fish in the island’s store');
+  assert.equal(h.store.fish, 300, 'the outpost’s fish in the island’s store');
   assert.equal(outpostById(game, outpost)!.store.fish ?? 0, 0);
   assert.equal(s.profile!.berths.length, 1, 'the fluyt at her berth again');
   void home;

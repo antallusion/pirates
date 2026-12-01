@@ -70,7 +70,7 @@ export interface BuildingDef {
 const b = (d: BuildingDef): BuildingDef => d;
 
 export const BUILDINGS: Record<BuildingId, BuildingDef> = {
-  warehouse: b({ id: 'warehouse', name: 'Warehouse', slots: 1, cost: 8_000, materials: { planks: 40 }, upkeep: 300, upkeepGoods: {}, description: 'Stores 150 t on the island (the bare island keeps a small cache).' }),
+  warehouse: b({ id: 'warehouse', name: 'Warehouse', slots: 1, cost: 8_000, materials: { planks: 40 }, upkeep: 300, upkeepGoods: {}, description: 'Stores 600 t on the island (the bare island keeps a small cache).' }),
   pier: b({ id: 'pier', name: 'Pier', slots: 1, cost: 5_000, materials: { planks: 30 }, upkeep: 150, upkeepGoods: {}, description: 'Moorings for four: ships lying here mend 5% of their hull every ten minutes.' }),
   shipyard: b({ id: 'shipyard', name: 'Shipyard', slots: 3, cost: 60_000, materials: { planks: 80, iron: 20 }, upkeep: 1_500, upkeepGoods: { planks: 10 }, description: 'Builds hulls up to tier III (common timber) and repairs them fully.' }),
   dry_dock: b({ id: 'dry_dock', name: 'Dry Dock', slots: 2, cost: 80_000, materials: { planks: 60, iron: 30 }, upkeep: 2_000, upkeepGoods: {}, needs: 'shipyard', description: 'Tier IV hulls, and repairs a quarter cheaper.' }),
@@ -102,8 +102,9 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
 
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 
-/** Store capacity (m³): a small cache on any island, the warehouse's 150 t on top. */
-export const ISLAND_CACHE_VOLUME = 30;
-export const WAREHOUSE_ISLAND_VOLUME = 300;
+/** Store capacity (m³): a small cache on any island, the warehouse's 600 t on top (forum post 177, 2026-12-01: «самое
+ *  главное, это мизерный размер этого склада» — the caravans, the yard and the workshops draw on it: was 30 + 300). */
+export const ISLAND_CACHE_VOLUME = 60;
+export const WAREHOUSE_ISLAND_VOLUME = 1200;
 export const LIMIT_PERSONAL = 1;
 export const LIMIT_GUILD = 6;

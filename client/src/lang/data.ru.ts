@@ -317,7 +317,7 @@ export const DATA_RU_CORE: Record<string, string> = {
   "goods.GOODS.salted_fish.name": "Солёная рыба",
   "goods.GOODS.salted_fish.description": "Рыба в соли, в бочке. Хранится год; в холодных портах за неё хорошо платят.",
   "holdings.BUILDINGS.warehouse.name": "Склад",
-  "holdings.BUILDINGS.warehouse.description": "Хранит 150 т на острове (голый остров держит лишь малый тайник).",
+  "holdings.BUILDINGS.warehouse.description": "Хранит 600 т на острове (голый остров держит лишь малый тайник).",
   "holdings.BUILDINGS.pier.name": "Пристань",
   "holdings.BUILDINGS.pier.description": "Стоянка на четыре судна: корабли у причала чинят 5% корпуса каждые десять минут.",
   "holdings.BUILDINGS.shipyard.name": "Верфь",

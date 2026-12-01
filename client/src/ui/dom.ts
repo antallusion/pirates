@@ -57,6 +57,11 @@ export function knots(ms: number): string {
 
 /** Re-renders a panel without losing what the player is typing: values and focus survive by id or data key. */
 export function keepInputs(root: HTMLElement, render: () => void): void {
+  // (forum post 177, 2026-12-01: «меню первый раз открывается для выбора на 30 секунд, а потом начинается игра на
+  // скорость»: a redraw put a new <select> in place of the open one and closed its list) — while a list of the window
+  // has the focus the redraw waits; the next one after she picks brings the window up to date
+  const open = document.activeElement;
+  if (open instanceof HTMLSelectElement && root.contains(open)) return;
   const key = (el: Element) => el.id || [...el.attributes].filter((a) => a.name.startsWith('data-') && a.name !== 'data-dirty').map((a) => `${a.name}=${a.value}`).join('&');
   const saved = new Map<string, string>();
   root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input, textarea, select').forEach((el) => {

@@ -2046,6 +2046,20 @@ export class Game {
         // docs/36: a campaign step's location waters
         at = st.near;
         r = st.near.r;
+      } else if (st.type === 'chart' && ship) {
+        // (forum post 174, 2026-12-01: «найти 40 новых островов — немыслимо на такой карте найти пропущенные острова»)
+        // the nearest island not yet on her chart (as chartableLeft counts them): the journal's mark and the guide's arrow
+        let bd = Infinity, best: Island | null = null;
+        for (const i of this.world.islands) {
+          if (i.minor || i.raft || i.hidden || i.slot || s.discovered.has(i.id)) continue;
+          const d = (i.x - ship.state.x) ** 2 + (i.y - ship.state.y) ** 2;
+          if (d < bd) [bd, best] = [d, i];
+        }
+        if (best) {
+          at = best;
+          r = best.radius + 600;
+          island = best.id;
+        }
       } else if (st.type === 'dive' && st.wreck !== undefined && this.wrecks[st.wreck]) {
         at = this.wrecks[st.wreck];
         r = 120;
@@ -3442,7 +3456,14 @@ export class Game {
     fogReveal(this, s, is.x, is.y, is.radius + 800); // a charted island's waters are out of the fog
     this.sendIslands(s, [is.id]);
     this.sendTo(s, { t: 'ev', list: [{ k: 'discover', islandId: is.id, name: is.name, region: is.region, quiet: true }] });
-    if (is.hidden) onHiddenCharted(this, s, is); // docs/18 #30
+    if (is.hidden) {
+      onHiddenCharted(this, s, is); // docs/18 #30
+      // (forum post 174, 2026-12-01: a hidden island is never charted by sight — a lookout, a watchtower, a map, an
+      // obelisk finds it — so its charting is her own finding: it counts for «chart N islands» as one seen does; a
+      // common island off a bought chart does not)
+      questEvent(this, s, { k: 'chart' });
+      this.shared?.bump('charted', s.accountId, s.name, 1);
+    }
   }
 
   markDiscovered(s: PlayerSession, is: Island): void {

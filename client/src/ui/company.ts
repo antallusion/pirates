@@ -91,6 +91,33 @@ export function foundCard(docked: string | null, gold: number): string {
     <div class="row g-found"><input id="g-name" placeholder="${L('g_ph_name')}" maxlength="24"><input id="g-tag" placeholder="${L('ph_tag')}" maxlength="4" style="width:80px;text-transform:uppercase"><button class="btn btn-primary" id="g-found" ${why ? `disabled title="${esc(why)}"` : ''}>${L('g_found_btn')}</button></div></div>`;
 }
 
+/** «Все склады» (forum post 177, 2026-12-01: «всё выше перечисленное объединить … Фильтр "Аренда складов" вообще
+ *  бесценен!!! Увидеть все порты, где игроки впопыхах побросали и забыли своё имущество — мечта!»): every store of hers
+ *  on one card — each island's store with its fill, then every port's rented warehouse with what lies in it. */
+function allStoresHtml(state: ClientState): string {
+  const list = (c: Partial<Record<GoodId, number>>) => (Object.entries(c) as [GoodId, number][]).filter(([g, n]) => (n ?? 0) > 0 && GOODS[g]).sort((x, y) => y[1] - x[1]).map(([g, n]) => `${fmt(n)} ${esc(GOODS[g].name)}`).join(', ');
+  const rows: string[] = [];
+  for (const h of state.holdings.mine) rows.push(`<tr><td>${icon('tab_isles', '', 'ico-sm')} ${esc(placeName(h.name))}</td><td class="muted">${list(h.store) || L('empty')}</td><td class="muted">${L('stores_cap', { cap: fmt(h.storeCap) })}</td></tr>`);
+  const wh = Object.entries(state.self?.warehouses ?? {}).filter(([, c]) => Object.values(c ?? {}).some((n) => (n ?? 0) > 0));
+  for (const [port, c] of wh) rows.push(`<tr><td>${icon('ui_anchor', '', 'ico-sm')} ${esc(placeName(state.ports.find((p) => p.id === port)?.name ?? port))}</td><td class="muted">${list(c)}</td><td class="muted">${L('stores_rent')}</td></tr>`);
+  if (!rows.length) return '';
+  return `<div class="card"><h4 class="card-h">${icon('build_warehouse', '', 'ico-md')}<span>${L('stores_h')}</span></h4><p class="muted">${L('stores_hint')}</p><table class="grid">${rows.join('')}</table></div>`;
+}
+
+/** The island store's list of goods (forum post 177, 2026-12-01: «как вы быстро сможете открыть, прочитать и найти нужный
+ *  ресурс»): what lies aboard or in the store first, with how much of it, the rest of the sea's goods after it. */
+function storeGoodOptions(store: Partial<Record<GoodId, number>>, hold: Partial<Record<GoodId, number>>): string {
+  const have = (g: GoodId) => (hold[g] ?? 0) + (store[g] ?? 0);
+  const opt = (g: GoodId) => {
+    const a = hold[g] ?? 0, st = store[g] ?? 0;
+    const tail = a || st ? ` (${[a ? `${L('store_aboard')} ${fmt(a)}` : '', st ? `${L('store_in')} ${fmt(st)}` : ''].filter(Boolean).join(' · ')})` : '';
+    return `<option value="${g}">${esc(GOODS[g].name)}${esc(tail)}</option>`;
+  };
+  const mine = GOOD_IDS.filter((g) => have(g) > 0).sort((x, y) => have(y) - have(x));
+  const rest = GOOD_IDS.filter((g) => have(g) <= 0);
+  return `${mine.map(opt).join('')}${mine.length && rest.length ? '<option disabled>──────────</option>' : ''}${rest.map(opt).join('')}`;
+}
+
 export class CompanyScreen {
   tab: CompanyTab = 'group';
   private send: (m: ClientMsg) => void;
@@ -376,7 +403,7 @@ export class CompanyScreen {
         <p>${L('isl_treasury')} ${money(h.treasury)} · ${L('isl_upkeep', { n: fmt(h.upkeep) })} · <input type="number" value="1000" step="500" style="width:90px" data-tamt="${h.island}"> <button class="btn btn-small" data-tin="${h.island}">${L('deposit')}</button> <button class="btn btn-small" data-tout="${h.island}">${L('withdraw')}</button></p>
         <table class="grid">${h.buildings.map((b, i) => `<tr><td>${buildIcon(b.id, b.condition)}${esc(BUILDINGS[b.id].name)}</td><td class="${b.unpaid ? 'bad' : 'muted'}">${Math.round(b.condition * 100)}%${b.unpaid ? L('isl_unpaid') : ''}</td><td>${near ? `<button class="btn btn-small btn-danger" data-demolish="${h.island}" data-index="${i}">${L('isl_demolish')}</button>` : ''}</td></tr>`).join('') || `<tr><td class="muted">${L('isl_bare')}</td></tr>`}</table>
         <p class="muted">${L('isl_store', { cap: h.storeCap, list: Object.entries(h.store).filter(([, n]) => (n ?? 0) > 0).map(([g, n]) => `${n} ${esc(GOODS[g as GoodId].name)}`).join(', ') || L('empty') })}</p>
-        ${near ? `<div class="row"><select data-sgood="${h.island}">${GOOD_IDS.map((g) => `<option value="${g}">${esc(GOODS[g].name)}</option>`).join('')}</select><input type="number" value="10" style="width:70px" data-sqty="${h.island}"><button class="btn btn-small" data-sin="${h.island}">${L('isl_land')}</button><button class="btn btn-small" data-sout="${h.island}">${L('isl_load')}</button></div>
+        ${near ? `<div class="row"><select data-sgood="${h.island}">${storeGoodOptions(h.store, state.self?.cargo ?? {})}</select><input type="number" value="10" style="width:70px" data-sqty="${h.island}"><button class="btn btn-small" data-sin="${h.island}">${L('isl_land')}</button><button class="btn btn-small" data-sout="${h.island}">${L('isl_load')}</button></div>
           <div class="row" style="gap:6px;flex-wrap:wrap">${has('shipyard') ? `<button class="btn btn-small" data-svc="repair" data-isl="${h.island}">${L('isl_repair')}</button>` : ''}${has('tavern') ? `<button class="btn btn-small" data-svc="hire" data-isl="${h.island}" data-arg="5">${L('isl_hire')}</button>` : ''}${has('workshop') ? `<button class="btn btn-small" data-svc="craft" data-isl="${h.island}" data-arg="planks">${L('isl_planks')}</button><button class="btn btn-small" data-svc="craft" data-isl="${h.island}" data-arg="sailcloth">${L('isl_sailcloth')}</button>` : ''}${has('chart_house') ? (self?.maps ?? []).map((m) => `<button class="btn btn-small" data-svc="copy_map" data-isl="${h.island}" data-arg="${esc(m.id)}">${L('isl_copy', { name: esc(m.name) })}</button>`).join('') : ''}</div>
           ${h.owned ? `<p class="muted">${L('isl_base_hint')} <button class="btn btn-small btn-primary" data-est="base">${L('est_base')}</button></p>` : `<details><summary>${L('build')}</summary>${BUILDING_IDS.map((id) => {
             const d = BUILDINGS[id];
@@ -403,6 +430,7 @@ export class CompanyScreen {
       ${hs.sieges.map(siege).join('')}
       <h3 class="title-sm" style="font-size:20px">${L('isl_yours')}</h3>
       ${hs.mine.map(holding).join('') || `<p class="muted">${L('isl_none')}</p>`}
+      ${allStoresHtml(state)}
     </div><div>
       ${here ? `<h3 class="title-sm" style="font-size:20px">${L('isl_off_bow')}</h3>${here}` : ''}
       ${hs.region.length ? `<h3 class="title-sm" style="font-size:20px">${L('isl_region')}</h3>${hs.region.map(offer).join('')}` : ''}
