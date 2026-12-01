@@ -1,6 +1,8 @@
 // Path and Legend quests (docs/00 D1, docs/02 §7): mentors in their ports, step objectives driven by what the
 // captain does at sea, Path unlocks and switching at a Captain's House, the First Descent, and faction oaths.
 
+import type { Island } from '../../../shared/src/world/worldgen.ts';
+import { abyssCleared } from './abyss.ts';
 import { courierJob, letterJob } from '../../../shared/src/data/questgen.ts'; // owner, 2026-10-24: a parcel and a letter on every board
 import { LANDING_R, REACH_OBJ, REACH_SHORE, REACH_SLACK, hullOf, inReach, shoreWithin } from '../../../shared/src/data/reach.ts';
 import { opsSilverMul } from './liveops.ts'; // docs/34: the silver event
@@ -869,10 +871,19 @@ function stepMoot0(s: PlayerSession, st: QuestStep, game?: Game): string | null 
   }
 }
 
-/** The islands she may still chart (goalroute.ts «Плыть»'s own: not a rock, a raft, a hidden isle or a claim's slot). */
+/** An island she may still chart (goalroute.ts «Плыть»'s own: not a rock, a raft, a hidden isle or a claim's slot) —
+ *  and not behind the Maelstrom Wall while she may not pass it (forum, 2026-12-01, Эдуард: «всё равно отправляет к
+ *  границе Бездны» — a captain of level 63 had charted all 1293 islands of the open sea; the seven left lay in the Abyss,
+ *  and the Last Leaf's «chart forty islands», the very key past the Wall, could never be done nor counted). */
+export function chartableIsland(game: Game, s: PlayerSession, i: Island, cleared = abyssCleared(game, s)): boolean {
+  return !i.minor && !i.raft && !i.hidden && !i.slot && !s.discovered.has(i.id) && (cleared || i.region !== 'the_abyss');
+}
+
+/** The islands she may still chart (chartableIsland). */
 export function chartableLeft(game: Game, s: PlayerSession): number {
+  const cleared = abyssCleared(game, s);
   let n = 0;
-  for (const i of game.world.islands) if (!i.minor && !i.raft && !i.hidden && !i.slot && !s.discovered.has(i.id)) n++;
+  for (const i of game.world.islands) if (chartableIsland(game, s, i, cleared)) n++;
   return n;
 }
 

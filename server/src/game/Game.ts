@@ -197,7 +197,7 @@ import { stepBridges } from './bridgefx.ts';
 import { bumpBlow } from './bump.ts'; // forum 40: a bump costs her own hull
 import { BERTH_MEN_ASK, berthCallOff, berthCallSecond, berthsFull, buyBerth, buyFigurehead, buyPlan, callBerth, launchBuild, moveBerth, orderBuild, rehireAshore, sellBerth, stepBuiltShip, swapBerth } from './shipbuilding.ts';
 import { ASHORE_DAYS } from '../../../shared/src/data/berths.ts';
-import { ISLE_REACH, NEAR_FIGHT, abandonQuest, acceptQuest, answerOffer, bandRefusal, portBand, jobSanctions, questCargoLost, questEvent, questLandsHere, questHere, questXpOf, shareQuest, skipGuideStep, swearOath, switchPath } from './quests.ts';
+import { ISLE_REACH, NEAR_FIGHT, abandonQuest, acceptQuest, answerOffer, bandRefusal, chartableIsland, portBand, jobSanctions, questCargoLost, questEvent, questLandsHere, questHere, questXpOf, shareQuest, skipGuideStep, swearOath, switchPath } from './quests.ts';
 import { dailyRollover } from './dailies.ts';
 import { commonCollect, commonView, stepCommon } from './commongoal.ts';
 import { guildGoalCollect } from './guildgoal.ts';
@@ -242,7 +242,7 @@ import { scuttleHome, scuttledHome, stepAdrift } from './adrift.ts'; // owner 20
 import { stepCastaways } from './castaways.ts'; // seaux: castaways
 import { gyardCancel, gyardGive, gyardStart } from './guildyard.ts';
 import { applyIslandNames, applyPantheon, seasonAction, seasonMods, seasonStat, seasonXp, stepSeasons, warKill } from './seasons.ts';
-import { abyssMap, abyssSecond, abyssView, abyssWind, onAbyssKill, raisingRitual, recordEcho, stepAbyssSea } from './abyss.ts';
+import { abyssCleared, abyssMap, abyssSecond, abyssView, abyssWind, onAbyssKill, raisingRitual, recordEcho, stepAbyssSea } from './abyss.ts';
 import { blightKill, blightMessage, blightNoBubble, blightRules, blightSecond, blightSinking, blightView, raftBlocked, stepBlight } from './blight.ts'; // docs/40: the Blighted Sea
 import type { AbyssMap } from './abyss.ts';
 import { digNoise, legendEcho, mapAction, mapView, onGhostSunk, stealMaps } from './treasure.ts';
@@ -2050,8 +2050,9 @@ export class Game {
         // (forum post 174, 2026-12-01: «найти 40 новых островов — немыслимо на такой карте найти пропущенные острова»)
         // the nearest island not yet on her chart (as chartableLeft counts them): the journal's mark and the guide's arrow
         let bd = Infinity, best: Island | null = null;
+        const cleared = abyssCleared(this, s); // (not past the Maelstrom Wall she may not cross: quests.ts chartableIsland)
         for (const i of this.world.islands) {
-          if (i.minor || i.raft || i.hidden || i.slot || s.discovered.has(i.id)) continue;
+          if (!chartableIsland(this, s, i, cleared)) continue;
           const d = (i.x - ship.state.x) ** 2 + (i.y - ship.state.y) ** 2;
           if (d < bd) [bd, best] = [d, i];
         }
