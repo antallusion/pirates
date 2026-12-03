@@ -58,7 +58,7 @@ p { margin: 0 0 1em; }
 .btn-oak { color: #f0e2c0; text-shadow: 0 1px 2px #000; border-width: 0 22px; border-image: url(/site/img/ui/btn_oak.webp) 0 56 fill / 0 22px stretch; }
 .btn-oak:hover { color: #fff3d6; filter: brightness(1.18) drop-shadow(0 0 10px rgba(140, 195, 232, 0.25)); transform: translateY(-1px); }
 .btn-gold.sm, .btn-oak.sm { min-height: 40px; padding: 0 20px; font-size: 13px; }
-.btn-gold.lg { min-height: 62px; padding: 0 44px; font-size: 17px; border-width: 0 30px; border-image-width: 0 30px; }
+.btn-gold.lg, .btn-oak.lg { min-height: 62px; padding: 0 44px; font-size: 17px; border-width: 0 30px; border-image-width: 0 30px; }
 /* «Play with VK» (owner, 2026-10-25: «логотип вк вверху переделать в стиле игры»): VK's mark alone in one colour — the
    plate's dark ink on the brass buttons; in the header a round brass-ringed button, Telegram's twin */
 .vk-mark { flex: none; display: block; width: 22px; height: 22px; }
@@ -383,7 +383,7 @@ p { margin: 0 0 1em; }
   .hero-cta .btn-gold.lg { padding: 0 10px; letter-spacing: 0.08em; }
   .cta-in { padding: 28px 16px; }
   .cta-in .hero-cta { width: 100%; }
-  .hdr-end .btn-gold { display: none; }
+  .hdr-end .btn-gold, .hdr-end .hdr-old { display: none; }
   .cgrid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .strip { grid-auto-columns: 46%; }
   .ccard-name { font-size: 17px; }

@@ -215,8 +215,18 @@ export interface TelegramOptions {
   mainApp?: boolean;
   /** How the bot's updates arrive (TG_UPDATES): 'webhook' (default, setWebhook), 'poll' (getUpdates long polling:
    *  outbound only, so it works through TG_PROXY when Telegram can't reach the server), 'auto' (the webhook, and long
-   *  polling as soon as getWebhookInfo shows Telegram failing to deliver, or setWebhook fails). */
+   *  polling as soon as getWebhookInfo shows Telegram failing to deliver, or setWebhook fails), 'none' (another server
+   *  of the same bot takes its updates and hands this one its own payments by its TG_FORWARD — the 3D game's server,
+   *  docs/52_MINIAPPS_3D.md: no webhook, no polling, no menu button or commands set from here). */
   updates?: TgUpdatesMode;
+  /** TG_PAY_TAG: this server's mark at the head of its invoices' payloads (`<tag>:<account>:<pack>:<nonce>`), so that
+   *  the bot's one receiver tells its payments from the other server's (none: the classic server's, untagged). */
+  payTag?: string;
+  /** TG_FORWARD (`<tag>=<base url>,…`): the payments whose payload carries another server's tag are handed to that
+   *  server's /tg/webhook as Telegram sent them, with the webhook's secret (the 3D game's server on the same bot). */
+  forward?: Record<string, string>;
+  /** The fetch the updates are forwarded with (the global one; the tests' stub). */
+  forwardFetch?: FetchFn;
   /** getUpdates' long-poll wait, seconds (under the egress proxy's 30 s request timeout). */
   pollTimeoutS?: number;
   /** auto: how often getWebhookInfo is asked, ms. */
@@ -226,7 +236,7 @@ export interface TelegramOptions {
   log?: (line: string) => void;
 }
 
-export type TgUpdatesMode = 'webhook' | 'poll' | 'auto';
+export type TgUpdatesMode = 'webhook' | 'poll' | 'auto' | 'none';
 
 /** The updates the bot asks for, by webhook or by getUpdates. */
 const ALLOWED_UPDATES = ['message', 'callback_query', 'pre_checkout_query'];
@@ -265,6 +275,9 @@ export class TelegramService {
   private offset = 0;
   private watch: ReturnType<typeof setInterval> | null = null;
   private pollDone: Promise<void> | null = null;
+  readonly payTag: string;
+  private forward: Map<string, string>;
+  private forwardFetch: FetchFn;
 
   constructor(o: TelegramOptions) {
     this.db = o.db;
@@ -284,6 +297,9 @@ export class TelegramService {
     this.pollTimeoutS = o.pollTimeoutS ?? 25;
     this.watchMs = o.watchMs ?? 60_000;
     this.sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    this.payTag = PAY_TAG.test(o.payTag ?? '') ? o.payTag! : '';
+    this.forward = new Map(Object.entries(o.forward ?? {}).filter(([t, u]) => PAY_TAG.test(t) && t !== this.payTag && /^https?:\/\//.test(u)).map(([t, u]) => [t, u.replace(/\/$/, '')]));
+    this.forwardFetch = o.forwardFetch ?? (globalThis.fetch as unknown as FetchFn);
     setPayDesk(o.game, { invoice: (a, p, l) => this.invoice(a, p, l), refund: (c) => this.refund(c) });
     setNoticeDesk(o.game, { send: (chat, cat, text, l) => this.notice(chat, cat, text, l) });
   }
@@ -291,6 +307,10 @@ export class TelegramService {
   /** On start: the webhook (message and pre_checkout_query only), the menu button «Играть» → the Mini App, the
    *  commands. Failures are logged by their code and do not stop the world. */
   async setup(): Promise<void> {
+    if (this.updates === 'none') {
+      this.log("[tg] TG_UPDATES=none: the bot's updates are another server's (its TG_FORWARD hands this one its payments)");
+      return;
+    }
     const hook: [string, Record<string, unknown>] = this.updates === 'poll'
       ? ['deleteWebhook', { drop_pending_updates: false }]
       : ['setWebhook', { url: `${this.publicUrl}/tg/webhook`, secret_token: this.secret, allowed_updates: ALLOWED_UPDATES }];
@@ -595,6 +615,9 @@ export class TelegramService {
 
   /** One update from Telegram: a command, a code picked, a pre-checkout query, a payment. */
   async handleUpdate(u: TgUpdate): Promise<void> {
+    // another server's payment (its tag at the head of the payload): handed on to it as it came
+    const to = this.forwardFor(u);
+    if (to) return this.forwardTo(to, u);
     if (u.pre_checkout_query) return this.preCheckout(u.pre_checkout_query);
     if (u.callback_query) return this.callback(u.callback_query);
     const m = u.message;
@@ -695,15 +718,46 @@ ${this.publicUrl}/telemetry/admin`);
 
   // ---------------------------------------------------------------------------------------------- Stars
 
-  /** The invoice's payload: `<account>:<pack>:<nonce>` (Telegram keeps up to 128 bytes). */
-  static payload(accountId: number, packId: string, nonce = randomBytes(6).toString('base64url')): string {
-    return `${accountId}:${packId}:${nonce}`;
+  /** The invoice's payload: `[<tag>:]<account>:<pack>:<nonce>` (Telegram keeps up to 128 bytes). */
+  static payload(accountId: number, packId: string, nonce = randomBytes(6).toString('base64url'), tag = ''): string {
+    return `${tag ? `${tag}:` : ''}${accountId}:${packId}:${nonce}`;
+  }
+
+  /** The server a payment update belongs to by its payload's tag (TG_FORWARD), or null: this one's (or nobody's). */
+  forwardFor(u: TgUpdate): string | null {
+    if (!this.forward.size) return null;
+    const payload = u.pre_checkout_query?.invoice_payload ?? u.message?.successful_payment?.invoice_payload ?? u.message?.refunded_payment?.invoice_payload;
+    const tag = payloadTag(payload);
+    return tag ? (this.forward.get(tag) ?? null) : null;
+  }
+
+  /** The update handed to the other server's webhook. A pre-checkout it cannot be given is refused here (no Stars are
+   *  taken for an order nobody can credit); a payment it cannot be given is logged for /paysupport. */
+  private async forwardTo(base: string, u: TgUpdate): Promise<void> {
+    try {
+      const r = (await this.forwardFetch(`${base}/tg/webhook`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': this.secret }, body: JSON.stringify(u) })) as unknown as { ok?: boolean; status?: number };
+      if (r.ok === false) throw new Error(`HTTP ${r.status ?? '?'}`);
+      return;
+    } catch (e) {
+      this.log(`[tg] forward to ${base} failed: ${(e as Error).message}`);
+    }
+    const q = u.pre_checkout_query;
+    if (q) {
+      try {
+        await this.api.call('answerPreCheckoutQuery', { pre_checkout_query_id: q.id, ok: false, error_message: tgText('badPayment', tgLang(q.from?.language_code)) });
+      } catch (e) {
+        this.log(`[tg] ${(e as Error).message}`);
+      }
+    } else if (u.message?.successful_payment) this.log(`[tg] payment ${String(u.message.successful_payment.telegram_payment_charge_id ?? '').slice(0, 12)}… for ${base} NOT delivered: left for /paysupport`);
   }
 
   /** The payload read back and checked against the account and the pack (null: no longer valid). A season card's pass
    *  (owner, 2026-10-30) stands as a pack of its roubles' doubloons, no bonus, at its own Stars. */
   private order(payload: string): { accountId: number; pack: DoubloonPack } | null {
-    const m = /^(\d{1,12}):([a-z0-9_]{1,16}):[\w-]{1,24}$/.exec(String(payload ?? ''));
+    // (another server's tag — or none, on a tagged server — is not this server's order)
+    const tag = payloadTag(payload) ?? '';
+    if (tag !== this.payTag) return null;
+    const m = /^(\d{1,12}):([a-z0-9_]{1,16}):[\w-]{1,24}$/.exec(String(payload ?? '').slice(tag ? tag.length + 1 : 0));
     if (!m) return null;
     const accountId = Number(m[1]);
     const pack = packOrPass(m[2]);
@@ -723,7 +777,7 @@ ${this.publicUrl}/telemetry/admin`);
       return await this.api.call<string>('createInvoiceLink', {
         title,
         description: pass ? tgText('passText', l, { pass: pass.name[l === 'ru' ? 1 : 0], name: acc.name }) : tgText('invoiceText', l, { n, name: acc.name }),
-        payload: TelegramService.payload(accountId, pack.id),
+        payload: TelegramService.payload(accountId, pack.id, undefined, this.payTag),
         provider_token: '',
         currency: 'XTR',
         prices: [{ label: title, amount: pack.stars }],
@@ -854,13 +908,34 @@ export function telegramFromEnv(o: { db: Db; auth: AuthService; game: Game; publ
     admins: (env.TELEGRAM_ADMIN_IDS ?? '').split(',').map((x) => Number(x.trim())).filter((x) => Number.isSafeInteger(x) && x > 0),
     mainApp: env.TG_MAIN_APP === '1',
     updates: tgUpdatesMode(env.TG_UPDATES),
+    payTag: env.TG_PAY_TAG?.trim() || undefined,
+    forward: tgForwards(env.TG_FORWARD),
   });
 }
 
-/** TG_UPDATES: poll | auto | webhook (anything else = webhook). */
+/** TG_UPDATES: poll | auto | none | webhook (anything else = webhook). */
 export function tgUpdatesMode(v: string | undefined): TgUpdatesMode {
   const m = (v ?? '').trim().toLowerCase();
-  return m === 'poll' || m === 'auto' ? m : 'webhook';
+  return m === 'poll' || m === 'auto' || m === 'none' ? m : 'webhook';
+}
+
+/** A server's tag in the payloads (TG_PAY_TAG): a letter, then up to seven letters or digits. */
+const PAY_TAG = /^[a-z][a-z0-9]{0,7}$/;
+
+/** The tag at the head of an invoice's payload (`g3d:12:d290:xyz` → 'g3d'), or null: an untagged payload. */
+export function payloadTag(payload: unknown): string | null {
+  const m = /^([a-z][a-z0-9]{0,7}):\d/.exec(String(payload ?? ''));
+  return m ? m[1] : null;
+}
+
+/** TG_FORWARD: `g3d=http://127.0.0.1:58541,…` → { g3d: 'http://127.0.0.1:58541' } (bad pairs left out). */
+export function tgForwards(v: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const part of (v ?? '').split(',')) {
+    const m = /^\s*([a-z][a-z0-9]{0,7})\s*=\s*(https?:\/\/\S+?)\s*$/.exec(part);
+    if (m) out[m[1]] = m[2];
+  }
+  return out;
 }
 
 /** A Bot API that answers every method locally (TELEGRAM_FAKE=1 and the tests): `calls` keeps what was asked. */

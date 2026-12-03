@@ -137,7 +137,7 @@ const specialNote = (s: string): Tr => [(ARMY_EN as Record<string, string>)[`spd
 
 const UI: Record<string, Tr> = {
   home: ['Home', 'Главная'], creatures: ['Bestiary', 'Бестиарий'], captains: ['Captains', 'Капитаны'], ships: ['Fleet', 'Флот'],
-  forum: ['Forum', 'Форум'], play: ['Play', 'Играть'], playFree: ['Play free', 'Играть бесплатно'], tg: ['Play in Telegram', 'Играть в Telegram'],
+  forum: ['Forum', 'Форум'], play: ['Play', 'Играть'], play3d: ['Play 3D', 'Играть в 3D'], playOld: ['Classic', 'Классика'], playFree: ['Play free', 'Играть бесплатно'], tg: ['Play in Telegram', 'Играть в Telegram'],
   vk: ['Play with VK', 'Играть через VK'],
   all: ['All', 'Все'], search: ['Search by name…', 'Поиск по имени…'], tier: ['Tier', 'Уровень'],
   atk: ['Attack', 'Атака'], def: ['Defence', 'Защита'], dmg: ['Damage', 'Урон'], hp: ['Health', 'Здоровье'], speed: ['Speed', 'Скорость'],
@@ -199,10 +199,10 @@ function header(lang: Lang, active: string, path: string): string {
 <div class="hdr-end"><a class="hdr-lang" href="${other}" hreflang="${lang === 'ru' ? 'en' : 'ru'}">${lang === 'ru' ? 'EN' : 'RU'}</a>
 <a class="hdr-soc" href="https://t.me/gravetide_bot" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram">${TG_MARK}</a>
 <a class="hdr-soc hdr-vk" href="${VK_START}" data-vk aria-label="${u('vk', lang)}" title="${u('vk', lang)}">${VK_MARK}</a>
-<a class="btn-gold sm hdr-play" href="/play">${u('play', lang)}</a>
+<a class="btn-gold sm hdr-play" href="/__version/new">${u('play3d', lang)}</a><a class="btn-oak sm hdr-play hdr-old" href="/__version/old">${u('playOld', lang)}</a>
 <button class="hdr-burger" type="button" aria-label="${lang === 'ru' ? 'Меню' : 'Menu'}" aria-controls="hdr-drawer" aria-expanded="false"><span></span><span></span><span></span></button></div>
 <div class="hdr-drawer" id="hdr-drawer"><nav aria-label="${lang === 'ru' ? 'Разделы' : 'Sections'}">${NAV.map((x) => link(x, false)).join('')}</nav>
-<div class="hdr-drawer-play"><a class="btn-gold" href="/play">${u('play', lang)}</a>${vkBtn(lang)}</div></div>
+<div class="hdr-drawer-play"><a class="btn-gold" href="/__version/new">${u('play3d', lang)}</a><a class="btn-oak" href="/__version/old">${u('playOld', lang)}</a>${vkBtn(lang)}</div></div>
 </div></header>`;
 }
 
@@ -220,7 +220,7 @@ const filmArt = () =>
 function heroBlock(h: Hero, lang: Lang): string {
   return `<section class="hero${h.tall ? ' tall' : ''}${h.mini ? ' mini' : ''}">${h.film ? filmArt() : `<picture class="hero-art">${h.imgM ? `<source media="(max-width: 700px)" srcset="${h.imgM}">` : ''}<img src="${h.img}" alt="" fetchpriority="high"></picture>`}
 <div class="hero-in wrap"><p class="kicker">${T(h.kicker, lang)}</p><h1>${T(h.title, lang)}</h1>${h.lead ? `<p class="lead">${T(h.lead, lang)}</p>` : ''}
-${h.cta ? `<div class="hero-cta"><a class="btn-gold lg" href="/play">${u('playFree', lang)}</a>${vkBtn(lang, 'lg')}<a class="btn-oak" href="https://t.me/gravetide_bot" target="_blank" rel="noopener">${u('tg', lang)}</a></div>` : ''}</div></section>`;
+${h.cta ? `<div class="hero-cta"><a class="btn-gold lg" href="/__version/new">${u('play3d', lang)}</a><a class="btn-oak lg" href="/__version/old">${u('playOld', lang)}</a>${vkBtn(lang, 'lg')}<a class="btn-oak" href="https://t.me/gravetide_bot" target="_blank" rel="noopener">${u('tg', lang)}</a></div>` : ''}</div></section>`;
 }
 
 
@@ -331,7 +331,7 @@ function home(lang: Lang): string {
 <section class="wrap sec">${sectionHead(lang === 'ru' ? 'Капитаны' : 'Captains', lang === 'ru' ? 'Выберите, кто встанет у штурвала' : 'Choose who takes the wheel', lang)}
 <div class="capstrip">${CAPTAIN_IDS.map((id) => capMini(id, lang)).join('')}</div></section>
 <section class="cta-band reveal"><div class="wrap cta-in"><img src="${K('brand/wheel')}" alt="" width="120" height="120" class="spin" loading="lazy"><div><h2>${T(lang === 'ru' ? 'Поднимайте якорь' : 'Weigh anchor', lang)}</h2><p>${T(lang === 'ru' ? 'Играйте в браузере на компьютере и телефоне или прямо в Telegram — без установки.' : 'Play in the browser on a computer or a phone, or right inside Telegram — nothing to install.', lang)}</p></div>
-<div class="hero-cta"><a class="btn-gold lg" href="/play">${u('playFree', lang)}</a>${vkBtn(lang, 'lg')}<a class="btn-oak" href="/site/forum/">${u('forum', lang)}</a></div></div></section>`;
+<div class="hero-cta"><a class="btn-gold lg" href="/__version/new">${u('play3d', lang)}</a><a class="btn-oak lg" href="/__version/old">${u('playOld', lang)}</a>${vkBtn(lang, 'lg')}<a class="btn-oak" href="/site/forum/">${u('forum', lang)}</a></div></div></section>`;
   return page(lang, {
     path: '', active: 'home', title: lang === 'ru' ? 'GRAVETIDE — пиратские «Герои» в море Pirate Gothic' : 'GRAVETIDE — pirate Heroes on a Pirate Gothic sea',
     desc: lang === 'ru' ? 'Онлайн-песочница про пиратов: корабль — армия, капитан — герой, абордаж — пошаговая битва на гексах.' : 'An online pirate sandbox: a ship is an army, a captain is a hero, boarding is a turn-based hex battle.',
