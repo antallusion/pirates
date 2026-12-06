@@ -551,11 +551,11 @@ function rating(lang: Lang): string {
 <div class="rt-found" hidden aria-live="polite"></div>
 <div class="rt-board panel"><div class="rt-head"><span>#</span><span class="rt-col">${L(lang, RATING_T.colCap)}</span><span class="rt-unit"></span></div><ol class="rt-list" aria-live="polite"></ol><p class="rt-empty muted" hidden></p></div>
 <p class="rt-at muted"></p></section>
-${dataTag('rt-data', { lang, api: '/api/site/rating', onlineApi: '/api/site/online', t: tr(RATING_T), boards: BOARD_UI.map((b) => ({ id: b.id, name: L(lang, b.name), unit: L(lang, b.unit), icon: K(b.icon) })), cos: cosData(lang), cp: { api: '/api/site/captain/', t: tr(CP_T), ico: CP_ICO } })}`;
+${dataTag('rt-data', { lang, api: '/api/g3d/rating', onlineApi: '/api/g3d/online', t: tr(RATING_T), boards: BOARD_UI.map((b) => ({ id: b.id, name: L(lang, b.name), unit: L(lang, b.unit), icon: K(b.icon) })), cos: cosData(lang), cp: { api: '/api/g3d/captain/', t: tr(CP_T), ico: CP_ICO } })}`;
   return page(lang, {
     path: 'rating/', active: 'rating', title: lang === 'ru' ? 'Рейтинг капитанов GRAVETIDE' : 'GRAVETIDE Captains’ rating',
     desc: lang === 'ru' ? 'Лучшие капитаны моря по мощи — армия, корабль, остров и снаряжение, — а ещё уровень, слава, абордажи, Колизей, кампания и гильдии.' : 'The mightiest captains of the sea — army, ship, island and gear — and the boards of level, glory, boardings, the Colosseum, the campaign and the guilds.',
-    hero: { img: K('hero/battle'), kicker: lang === 'ru' ? 'Таблицы славы' : 'The tables of glory', title: lang === 'ru' ? 'Рейтинг капитанов' : 'Captains’ rating', lead: lang === 'ru' ? 'Чья мощь больше всех — армия, корабль, остров и снаряжение, кто выше поднялся по уровням, кто держит Колизей и чья гильдия сильнее. Обновляется раз в минуту.' : 'Whose might is greatest — army, ship, island and gear — who has climbed highest, who holds the Colosseum and whose guild is strongest. Updated every minute.', mini: true },
+    hero: { img: K('hero/battle'), kicker: lang === 'ru' ? 'Таблицы славы' : 'The tables of glory', title: lang === 'ru' ? 'Рейтинг капитанов' : 'Captains’ rating', lead: lang === 'ru' ? 'Чья мощь больше всех — армия, корабль, остров и снаряжение, кто выше поднялся по уровням, кто держит Колизей и чья гильдия сильнее. Капитаны современной 3D-версии, обновляется раз в минуту.' : 'Whose might is greatest — army, ship, island and gear — who has climbed highest, who holds the Colosseum and whose guild is strongest. The captains of the modern 3D game, updated every minute.', mini: true },
     body, css: '/site/css/rating.css', script: '/site/js/rating.js',
   });
 }
