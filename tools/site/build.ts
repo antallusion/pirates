@@ -459,14 +459,23 @@ const avatarData = () => ({
   fits: Object.fromEntries(CAPTAIN_IDS.map((id) => { const f = faceFit(id); return [id, { size: f.size, pos: f.pos }]; })),
   ring: { url: SITE_RING, ...ringFit('site', 'site') },
 });
+/** The rating's captains are the 3D game's (owner, 2026-12-06: «в рейтинге … все реальное из 3д клиента»): their faces
+ *  are the 3D client's — its avatar studio's photograph of each captain's figure (gravetide-3d src/live/net.js
+ *  CAPTAIN_CHAR → assets/ui/avatars/<figure>.png, 384×480, the face high in the middle), from the live client's files
+ *  (nginx /g3d-assets/). The captain's card itself carries the same face (gravetide-nd server/src/game/site3dart.ts). */
+const G3D_FACE: Record<string, string> = { corsair: 'cap_corsair', smuggler: 'cap_huntress', reaver: 'cap_brute', navigator: 'cap_navigator', drowned: 'cap_african', admiral: 'cap_redcoat' };
+const g3dFace = (id: string) => `/g3d-assets/ui/avatars/${G3D_FACE[id] ?? 'cap_corsair'}.png`;
 function cosData(lang: Lang) {
+  const av = avatarData();
   return {
-    portraits: Object.fromEntries(CAPTAIN_IDS.map((id) => [id, portraitOf(id)])),
+    portraits: Object.fromEntries(CAPTAIN_IDS.map((id) => [id, g3dFace(id)])),
     names: capNames(lang),
     plates: Object.fromEntries(PLATES.map((p) => [p.id, { url: asset(`cos.plate_${p.id}`), ink: p.ink, halo: p.halo, span: p.span }])),
     // (each frame laid so its own measured hole is the portrait's: portraitfit.ts ringFit)
     frames: Object.fromEntries(FRAMES.map((f) => [f.id, { url: asset(`cos.frame_${f.id}`), ...ringFit(f.id, 'site') }])),
-    ...avatarData(),
+    ...av,
+    // (the photograph a little larger than the hole, its top at the hole's: the face in the hole's middle, the hat whole)
+    fits: Object.fromEntries(CAPTAIN_IDS.map((id) => [id, { size: '112% auto', pos: '50% 0%' }])),
     titles: Object.fromEntries(TITLES.map((t) => [t.id, L(lang, t.name)])),
   };
 }

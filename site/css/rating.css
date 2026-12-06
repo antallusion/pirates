@@ -254,6 +254,12 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
 .cp-uthumb { position: relative; width: 52px; height: 52px; border-radius: 9px; overflow: hidden; border: 2px solid color-mix(in srgb, var(--tc) 62%, #2a2117); background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--tc) 30%, #1d1712), #0c0a08 80%); }
 .cp-uthumb.up { border-color: #e3bd68; }
 .cp-uthumb img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: contain; object-position: 50% 100%; }
+/* the 3D game's photographs (site3dart.ts): a fighter's face fills his card, under its tier, might, count and name */
+.cp-unit.photo .cp-uart img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; filter: none; }
+.cp-unit.photo .cp-uart::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 4, 3, 0.45), transparent 22%, transparent 62%, rgba(5, 4, 3, 0.7)); box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.85); pointer-events: none; }
+.cp-uthumb.photo img { inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+img[src^="/g3d-assets/ui/avatars/"] { object-fit: cover; object-position: 50% 22%; }
+.cp-chip img[src^="/g3d-assets/ui/avatars/"] { border-radius: 50%; }
 .cp-ul-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .cp-ul-tx b { font: 700 17px/1.15 var(--display); color: #f2e6c8; }
 .cp-ul-tx b i { font: 600 13px var(--sans); color: var(--gold1); font-style: normal; }
@@ -267,6 +273,8 @@ html.cp-lock, html.cp-lock body { overflow: hidden; }
 .cp-hull { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 16px; border: 1px solid rgba(140, 195, 232, 0.25); background: radial-gradient(120% 90% at 50% 50%, #17375a, #070b14 76%); box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.6); }
 .cp-hull img { position: absolute; left: 50%; top: 50%; width: auto; height: 118%; max-width: none; transform: translate(-50%, -50%) rotate(90deg); filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.7)); }
 .cp-hull.sm { width: 84px; flex: none; border-radius: 10px; }
+/* her 3D hull photographed at sea (4:3, as the frame): shown whole, not turned */
+.cp-hull.photo img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; transform: none; filter: none; }
 .cp-fleet { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
 .cp-fleet li { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; background: rgba(10, 14, 24, 0.7); border: 1px solid var(--line); min-width: 0; }
 .cp-fleet li > span:last-child { min-width: 0; display: flex; flex-direction: column; }

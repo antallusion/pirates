@@ -273,13 +273,17 @@
   const chip = (x, extra = '', cls = '', sub = '') => `<li class="cp-chip${cls ? ` ${cls}` : ''}"${tp(x)}>${x.icon ? im(x.icon, '', '', 32) : ''}<span>${esc(tr(x.name))}${extra ? ` <b>${extra}</b>` : ''}${sub ? `<i>${esc(sub)}</i>` : ''}</span></li>`;
   const chips = (title, xs, f = (x) => chip(x)) => (xs && xs.length ? `${h3(title, String(xs.length))}<ul class="cp-chips">${xs.map(f).join('')}</ul>` : '');
   const tierCls = (s) => `t${Math.min(7, Math.max(1, s.tier))}${s.up ? ' up' : ''}`;
+  // the 3D game's pictures (gravetide-nd site3dart.ts, the live client's files under /g3d-assets/): a stack's face is the
+  // photograph of its fighter's figure (it fills the card), a ship is a photograph of her 3D hull at sea (not a top-down
+  // sprite to be turned)
+  const photo = (src, kind) => typeof src === 'string' && src.startsWith(`/g3d-assets/ui/${kind}/`);
   const unitCard = (s) => {
-    return `<li class="cp-unit ${tierCls(s)}${s.rank ? ` r-${s.rank}` : ''}"${tp(s)}><span class="cp-uart">${im(s.art, tr(s.name))}</span>
+    return `<li class="cp-unit ${tierCls(s)}${s.rank ? ` r-${s.rank}` : ''}${photo(s.art, 'avatars') ? ' photo' : ''}"${tp(s)}><span class="cp-uart">${im(s.art, tr(s.name))}</span>
 <i class="cp-utier">${ROMAN[s.tier] || s.tier}${s.up ? '<s aria-hidden="true"></s>' : ''}</i><b class="cp-upow">${im(CI.power, '', '', 12)}${short(s.power)}</b><b class="cp-un">${fmt(s.n)}</b><span class="cp-uname">${esc(tr(s.name))}</span></li>`;
   };
   const itemTile = (it) => `<li class="cp-item${it.art ? ' art' : ''}" style="--rc:${esc(it.color)}"${tp(it)}><span class="cp-isq">${im(it.icon, '', '', 44)}</span><span class="cp-itx"><b>${esc(tr(it.name))}</b><i>${esc(tr(it.slotName))} · ${esc(tr(it.rarityName))}</i></span></li>`;
   const slotSq = (it) => (it ? `<span class="cp-slot" style="--rc:${esc(it.color)}"${tp(it)}>${im(it.icon, tr(it.name))}</span>` : '<span class="cp-slot void" aria-hidden="true"></span>');
-  const shipPic = (art, name, cls = '') => `<span class="cp-hull${cls ? ` ${cls}` : ''}">${im(art, name)}</span>`;
+  const shipPic = (art, name, cls = '') => `<span class="cp-hull${cls ? ` ${cls}` : ''}${photo(art, 'ships3d') ? ' photo' : ''}">${im(art, name)}</span>`;
   const ago = (ms) => {
     const s = Math.max(1, (Date.now() - ms) / 1000);
     const rtf = new Intl.RelativeTimeFormat(data.lang === 'ru' ? 'ru' : 'en', { numeric: 'auto' });
@@ -395,7 +399,7 @@
   const army = (v) => {
     const a = v.army, slots = Math.max(a.slots, a.stacks.length);
     const row = a.stacks.map(unitCard).join('') + '<li class="cp-unit void" aria-hidden="true"></li>'.repeat(Math.max(0, slots - a.stacks.length));
-    const list = a.stacks.map((s) => `<li class="cp-uline"${tp(s)}><span class="cp-uthumb ${tierCls(s)}">${im(s.art, '')}</span><span class="cp-ul-tx"><b>${esc(tr(s.name))} <i>×${fmt(s.n)}</i></b>
+    const list = a.stacks.map((s) => `<li class="cp-uline"${tp(s)}><span class="cp-uthumb ${tierCls(s)}${photo(s.art, 'avatars') ? ' photo' : ''}">${im(s.art, '')}</span><span class="cp-ul-tx"><b>${esc(tr(s.name))} <i>×${fmt(s.n)}</i></b>
 <span>${esc(ct.tier)} ${ROMAN[s.tier] || s.tier}${s.up ? ` · ${esc(ct.up)}` : ''} · ${esc(ct.atk)} ${s.atk} · ${esc(ct.def)} ${s.def} · ${esc(ct.dmg)} ${s.dmin}–${s.dmax} · ${esc(ct.hp)} ${s.hp}</span></span><b class="cp-ul-pow">${im(CI.power, '', '', 14)}${short(s.power)}</b></li>`).join('');
     return `<div class="cp-tiles three">${tile(CI.power, ct.power, short(a.power))}${tile(CI.men, ct.count, fmt(a.men))}${tile(CI.anchor, ct.stacks, `${a.stacks.length}/${a.slots}`)}</div>
 <ul class="cp-army" style="--n:${Math.min(7, slots)};--m:${Math.min(5, slots)}">${row}</ul><ul class="cp-ulist">${list}</ul>`;
