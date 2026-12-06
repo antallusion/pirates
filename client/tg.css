@@ -36,14 +36,14 @@
 }
 #tg-wait .tgw-card {
   width: min(440px, 100%); max-height: 100%; box-sizing: border-box; overflow: hidden; margin: 0;
-  padding: clamp(10px, 3.4vh, 20px) clamp(12px, 3vw, 22px); display: flex; flex-direction: column; gap: clamp(4px, 1.6vh, 10px);
+  padding: clamp(8px, 3.4vh, 20px) clamp(12px, 3vw, 20px); display: flex; flex-direction: column; gap: clamp(4px, 1.6vh, 8px);
 }
 #tg-wait .tgw-h { display: flex; align-items: center; gap: 8px; margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(18px, 4.6vh, 24px); color: var(--brass, #c9a46a); }
 #tg-wait .tgw-h .tg-ico { color: #8fb7cf; }
 #tg-wait .tgw-text { margin: 0; font-size: clamp(13px, 3.4vh, 15px); line-height: 1.35; color: var(--bone, #e6dccb); }
 #tg-wait .tgw-left { margin: 0; font-size: 13px; min-height: 1.3em; }
 /* the code to pick in the bot (three are offered there, one is this) */
-#tg-wait .tgw-code { display: flex; align-items: baseline; gap: 10px; margin: 0; color: var(--fog, #9aa3a8); font-size: 13px; }
+#tg-wait .tgw-code { display: flex; align-items: baseline; gap: 8px; margin: 0; color: var(--fog, #9aa3a8); font-size: 13px; }
 #tg-wait .tgw-code b { font-family: Inter, system-ui, sans-serif; font-weight: 600; font-size: clamp(24px, 7.5vh, 34px); line-height: 1; letter-spacing: 0.16em; color: var(--gold, #d8b45c); font-variant-numeric: lining-nums tabular-nums; }
 #tg-wait .tgw-left.bad { color: #e08a7a; }
 #tg-wait .tgw-left.good { color: #a9c79a; }
@@ -51,7 +51,7 @@
 #tg-wait .tgw-btns .btn { flex: 1 1 140px; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 
 /* ---------------------------------------------------------------- settings */
-.opt-foot { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--k-sp-2, 6px); margin-top: var(--k-sp-3, 10px); }
+.opt-foot { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--k-sp-2, 6px); margin-top: var(--k-sp-3, 8px); }
 .opt-foot .opt-more { margin-top: 0; }
 .opt-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin-top: var(--k-sp-2, 6px); font-size: 12px; opacity: 0.75; }
 .opt-legal a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -61,7 +61,7 @@
 @media (max-height: 420px) { .opt-foot { margin-top: var(--k-sp-2, 6px); } }
 
 /* ---------------------------------------------------------------- the shop's Stars */
-.pm-pack .pm-stars { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.pm-pack .pm-stars { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .pm-pack .pm-stars b { font-weight: 600; }
 .pm-pack .pm-stars:disabled { opacity: 0.6; }
 .pm-paynote { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--fog, #9aa3a8); font-size: 12px; }
@@ -72,7 +72,7 @@
   position: fixed; inset: 0; z-index: 2147483100; display: flex; align-items: center; justify-content: center;
   background: var(--tgb-bg, #0b0d10); color: var(--tgb-fg, #e6dccb); text-align: center;
 }
-#tg-boot .tgb-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; max-width: 360px; }
+#tg-boot .tgb-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px; max-width: 360px; }
 /* dressed (the owner's pack, 2026-10-17): the painting behind (index.html), the logo, the pack's wheel, the game's own ink
    rather than the theme's; clear of the notch and Telegram's bar */
 #tg-boot { color: #e6dccb; box-sizing: border-box; padding: calc(env(safe-area-inset-top, 0px) + var(--tg-top, 0px)) 0 calc(env(safe-area-inset-bottom, 0px) + var(--tg-bottom, 0px)); }
@@ -84,7 +84,7 @@
 #tg-boot .tgb-spin { width: 28px; height: 28px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--tgb-accent, #c9a46a) 25%, transparent); border-top-color: var(--tgb-accent, #c9a46a); animation: tgb-spin 0.9s linear infinite; }
 @keyframes tgb-spin { to { transform: rotate(360deg); } }
 #tg-boot .tgb-slow { font-size: 13px; opacity: 0.75; max-width: 300px; line-height: 1.35; }
-#tg-boot .tgb-retry { min-height: 40px; padding: 0 18px; font-size: 14px; }
+#tg-boot .tgb-retry { min-height: 40px; padding: 0 16px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { #tg-boot .tgb-spin { animation: none; } }
 #tg-boot .tgb-name:has(.tgb-logo) { font-size: 0; }
 /* the «turn your phone» veil's word on Telegram's auto-rotate */

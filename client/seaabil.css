@@ -29,7 +29,7 @@ body.simple #touch > :is(#tc-abil, #tc-skill) .tc-abil-n { top: -6px; right: -6p
 body.simple #touch > :is(#tc-abil, #tc-skill) .tc-abil-n.hidden { display: none; }
 
 /* ---------- the row: the captain's four, each in its ring, on a dark band */
-:is(#tc-abilfan, #tc-skillfan) { position: fixed; z-index: 40; display: flex; align-items: center; gap: calc(var(--sea-gap, 14px) * 0.75);
+:is(#tc-abilfan, #tc-skillfan) { position: fixed; z-index: 40; display: flex; align-items: center; gap: calc(var(--sea-gap, 12px) * 0.75);
   padding: calc(var(--sea-btn, 48px) * 0.13); border-radius: 999px; pointer-events: auto;
   background: radial-gradient(ellipse at 50% 50%, rgba(10, 9, 7, 0.82), rgba(10, 9, 7, 0.62)); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(176, 141, 87, 0.35);
   animation: tc-abil-in 160ms var(--k-ease-out, ease-out) both; transform-origin: 100% 50%; }
@@ -48,14 +48,14 @@ body.simple :is(#tc-abilfan, #tc-skillfan) .tc-abi { position: relative; flex: n
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); }
 
 /* ---------- the card (a long press): the top band, never the sea's middle */
-:is(#tc-abiltip, #tc-skilltip) { position: fixed; z-index: 45; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 8px 11px 9px; pointer-events: none;
+:is(#tc-abiltip, #tc-skilltip) { position: fixed; z-index: 45; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px 8px; pointer-events: none;
   color: var(--k-bone, #e9dfc6); background: linear-gradient(180deg, rgba(30, 24, 17, 0.96), rgba(14, 11, 8, 0.96)); border-radius: 8px;
   box-shadow: inset 0 0 0 1px rgba(176, 141, 87, 0.55), 0 6px 18px rgba(0, 0, 0, 0.75); font: 400 11.5px/1.32 var(--k-font-sans, sans-serif); }
 :is(#tc-abiltip, #tc-skilltip).hidden { display: none; }
-:is(#tc-abiltip, #tc-skilltip) .tc-abt-h { display: flex; align-items: center; gap: 7px; color: var(--k-gold, #e0b862); font: 700 14px/1.15 var(--k-font-serif, serif); letter-spacing: 0.02em; }
+:is(#tc-abiltip, #tc-skilltip) .tc-abt-h { display: flex; align-items: center; gap: 8px; color: var(--k-gold, #e0b862); font: 700 14px/1.15 var(--k-font-serif, serif); letter-spacing: 0.02em; }
 :is(#tc-abiltip, #tc-skilltip) .tc-abt-ico { width: 22px; height: 22px; flex: none; object-fit: contain; }
 :is(#tc-abiltip, #tc-skilltip) .tc-abt-d { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; color: #d9cfb8; }
-:is(#tc-abiltip, #tc-skilltip) .tc-abt-f { display: flex; justify-content: space-between; gap: 10px; color: var(--k-haze, #a99f8c); font-size: 11px; }
+:is(#tc-abiltip, #tc-skilltip) .tc-abt-f { display: flex; justify-content: space-between; gap: 8px; color: var(--k-haze, #a99f8c); font-size: 11px; }
 :is(#tc-abiltip, #tc-skilltip) .tc-abt-f .good { color: #9fd08a; }
 :is(#tc-abiltip, #tc-skilltip) .tc-abt-f .bad { color: #e6a39a; }
 

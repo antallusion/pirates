@@ -25,13 +25,13 @@ body { --chat-w: 380px; }
 #hud-chat .chat-unread.dot { min-width: 11px; width: 11px; height: 11px; padding: 0; top: 0; right: 0; background: #c8a04a; border-color: #2a2015; }
 /* (owner, 2026-10-29) the count of new lines, «99+» past 99: a wax-seal red pill, brass-rimmed, never wrapped */
 #hud-chat .chat-unread { white-space: nowrap; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); }
-#hud-chat .chat-unread.wide { padding: 0 5px; font-size: 10px; letter-spacing: -0.02em; }
+#hud-chat .chat-unread.wide { padding: 0 4px; font-size: 10px; letter-spacing: -0.02em; }
 #hud-chat .chat-unread.hidden { display: none; }
 /* (the simple sea HUD put the old button away — seahud.css; the owner wants it back, 2026-10-11) */
 body.simple #hud-chat > #chat-toggle, body.touch #hud-chat > #chat-toggle { display: block !important; }
 
 /* ------------------------------------------------------------------ the toast-line by the button (while shut) */
-#hud-chat > .chat-toast { position: absolute; display: flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: min(360px, 52vw); min-height: var(--chat-btn); padding: 4px 10px 4px 4px; border: 1px solid rgba(140, 107, 58, 0.7); border-radius: 22px; background: rgba(12, 10, 8, 0.93); color: var(--bone); font: 500 var(--chat-fs-s)/1.25 var(--sans); text-align: left; pointer-events: auto; cursor: pointer; z-index: 2;
+#hud-chat > .chat-toast { position: absolute; display: flex; align-items: center; gap: 6px; box-sizing: border-box; max-width: min(360px, 52vw); min-height: var(--chat-btn); padding: 4px 8px 4px 4px; border: 1px solid rgba(140, 107, 58, 0.7); border-radius: 22px; background: rgba(12, 10, 8, 0.93); color: var(--bone); font: 500 var(--chat-fs-s)/1.25 var(--sans); text-align: left; pointer-events: auto; cursor: pointer; z-index: 2;
   right: calc(var(--sa-r) + 8px + var(--chat-btn) + 8px); top: calc(var(--sa-t) + 120px); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6); }
 #hud-chat > .chat-toast.hidden, body.chat-open #hud-chat > .chat-toast { display: none; }
 #hud-chat > .chat-toast .cl-face { --pav: 34px; margin: 0; }
@@ -46,7 +46,7 @@ body.simple #hud-chat > #chat-toggle, body.touch #hud-chat > #chat-toggle { disp
   right: calc(var(--sa-r) + 8px); left: auto; top: calc(var(--sa-t) + 8px); bottom: calc(max(var(--sa-b), var(--chat-kb)) + 8px); width: min(var(--chat-w), calc(100vw - var(--sa-l) - var(--sa-r) - 16px)); height: auto; max-height: none;
   padding: 6px 8px 8px; gap: var(--chat-gap); background: linear-gradient(180deg, rgba(14, 12, 10, 0.96), rgba(8, 8, 9, 0.97)); border: 1px solid rgba(140, 107, 58, 0.6); border-radius: 3px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7); font-size: var(--chat-fs);
   transform: translateX(calc(100% + 24px)); transition: transform var(--k-dur-3, 260ms) var(--k-ease-out, ease-out), opacity var(--k-dur-2, 180ms) linear, visibility 0s linear var(--k-dur-3, 260ms); }
-.skinned #hud-chat > #chat { border: 7px solid transparent; border-image: var(--ui-frame) 70 / 7px round; border-radius: 0; padding: 3px 5px 5px; background: linear-gradient(180deg, rgba(14, 11, 9, 0.93), rgba(8, 8, 9, 0.97)), var(--tex-panel, var(--tex-ebony, none)) center / 260px; background-clip: padding-box; }
+.skinned #hud-chat > #chat { border: 7px solid transparent; border-image: var(--ui-frame) 70 / 7px round; border-radius: 0; padding: 4px 4px 4px; background: linear-gradient(180deg, rgba(14, 11, 9, 0.93), rgba(8, 8, 9, 0.97)), var(--tex-panel, var(--tex-ebony, none)) center / 260px; background-clip: padding-box; }
 #hud-chat > #chat.open { pointer-events: auto; visibility: visible; opacity: 1; transform: none; transition: transform var(--k-dur-3, 260ms) var(--k-ease-out, ease-out), opacity var(--k-dur-2, 180ms) linear, visibility 0s; }
 body.reduce-motion #hud-chat > #chat, body.reduce-motion #hud-chat > .chat-toggle { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { #hud-chat > #chat, #hud-chat > .chat-toggle { transition: none !important; } }
@@ -54,11 +54,11 @@ body.reduce-motion #hud-chat > #chat, body.reduce-motion #hud-chat > .chat-toggl
 /* the head: the channels' tabs, the dock (a desk), × */
 #hud-chat .chat-head { display: flex; align-items: center; gap: 4px; flex: none; margin: 0; }
 #hud-chat #chat-tabs { display: flex; flex: 1 1 auto; min-width: 0; gap: 4px; margin: 0; }
-#hud-chat #chat-tabs .ct { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 0 1 auto; min-width: var(--chat-tap); min-height: var(--chat-tap); padding: 0 7px; box-sizing: border-box; font: 600 var(--chat-fs-s) var(--sans); color: var(--fog); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(111, 90, 56, 0.45); border-radius: 3px; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
+#hud-chat #chat-tabs .ct { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 0 1 auto; min-width: var(--chat-tap); min-height: var(--chat-tap); padding: 0 8px; box-sizing: border-box; font: 600 var(--chat-fs-s) var(--sans); color: var(--fog); background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(111, 90, 56, 0.45); border-radius: 3px; cursor: pointer; white-space: nowrap; touch-action: manipulation; }
 #hud-chat #chat-tabs .ct .ico-sm { width: 18px; height: 18px; margin: 0; flex: none; }
 #hud-chat #chat-tabs .ct.on { color: var(--gold); border-color: var(--brass); background: rgba(232, 196, 106, 0.1); }
 #hud-chat #chat-tabs .ct:not(.on) .ct-l { display: none; }
-#hud-chat #chat-tabs .ct-n { position: absolute; top: -6px; right: -5px; min-width: 15px; height: 15px; padding: 0 3px; box-sizing: border-box; border-radius: 8px; background: #a8322a; color: #fff; font: 700 10px/15px var(--sans); font-style: normal; text-align: center; }
+#hud-chat #chat-tabs .ct-n { position: absolute; top: -6px; right: -5px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #a8322a; color: #fff; font: 700 10px/15px var(--sans); font-style: normal; text-align: center; }
 #hud-chat #chat-tabs .ct-dot { position: absolute; top: 3px; right: 3px; width: 7px; height: 7px; border-radius: 50%; background: #c8a04a; }
 #hud-chat .chat-x { flex: none; display: inline-flex; align-items: center; justify-content: center; width: var(--chat-tap); height: var(--chat-tap); padding: 0; background: none; border: 0; color: var(--fog); font-size: 20px; line-height: 1; cursor: pointer; touch-action: manipulation; }
 #hud-chat .chat-x:hover { color: var(--gold); }
@@ -76,16 +76,16 @@ body.touch #hud-chat .chat-dock { display: none; }
 /* the middle: the log, and over it the captain's card or the emotes */
 #hud-chat .chat-mid { position: relative; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 #hud-chat #chat-log { flex: 1 1 auto; min-height: 0; max-height: none; overflow-y: auto; overscroll-behavior: contain; font-size: var(--chat-fs); text-shadow: 0 1px 2px #000; scrollbar-width: thin; scrollbar-color: rgba(140, 107, 58, 0.6) transparent; -webkit-overflow-scrolling: touch; }
-#hud-chat .cl-empty { margin: 10px 4px; color: var(--fog); font: italic var(--chat-fs-s)/1.4 var(--sans); }
-#hud-chat #chat-log .cl { display: flex; gap: 7px; align-items: flex-start; padding: 3px 2px; overflow-wrap: anywhere; }
+#hud-chat .cl-empty { margin: 8px 4px; color: var(--fog); font: italic var(--chat-fs-s)/1.4 var(--sans); }
+#hud-chat #chat-log .cl { display: flex; gap: 8px; align-items: flex-start; padding: 4px 2px; overflow-wrap: anywhere; }
 #hud-chat #chat-log .cl + .cl { border-top: 1px solid rgba(111, 90, 56, 0.16); }
 /* a face in its ring (kit/avatar.ts, .pav in cosmetics.css): the ring's outer side; the box never shrinks (owner,
    2026-10-26: «иконка сильно сжимается, а рамка нет, и рамка прям наезжает на лицо») */
 #hud-chat .cl-face { --pav: calc(var(--chat-face) + 6px); margin: 0 -1px; }
 #hud-chat .cl-body { flex: 1 1 auto; min-width: 0; }
-#hud-chat .cl-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 5px; row-gap: 0; min-width: 0; line-height: 1.25; }
+#hud-chat .cl-head { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; row-gap: 0; min-width: 0; line-height: 1.25; }
 #hud-chat .cl-name { min-width: 0; overflow-wrap: anywhere; font: 600 var(--chat-fs) var(--sans); }
-body:not(.touch) #hud-chat .cl-name[data-nick] { cursor: pointer; padding: calc(var(--chat-tap) / 2 - 7px) 0; margin: calc(7px - var(--chat-tap) / 2) 0; }
+body:not(.touch) #hud-chat .cl-name[data-nick] { cursor: pointer; padding: calc(var(--chat-tap) / 2 - 8px) 0; margin: calc(8px - var(--chat-tap) / 2) 0; }
 body:not(.touch) #hud-chat .cl-name[data-nick]:hover { text-decoration: underline; }
 #hud-chat .cl-g { color: #9fc3e8; font: 600 var(--chat-fs-s) var(--sans); }
 #hud-chat .cl-lv, #hud-chat .cl-to { flex: none; font-size: var(--chat-fs-s); font-style: normal; color: var(--fog); white-space: nowrap; }
@@ -109,7 +109,7 @@ body:not(.touch) #hud-chat .cl-name[data-nick]:hover { text-decoration: underlin
 #hud-chat .ct-thread { display: flex; align-items: center; gap: 8px; width: 100%; min-height: calc(var(--chat-tap) + 8px); padding: 4px 4px; box-sizing: border-box; background: none; border: 0; border-bottom: 1px solid rgba(111, 90, 56, 0.2); color: var(--bone); text-align: left; cursor: pointer; font: 500 var(--chat-fs) var(--sans); }
 #hud-chat .ct-thread:hover { background: rgba(232, 196, 106, 0.06); }
 #hud-chat .ct-th-body { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; gap: 1px; }
-#hud-chat .ct-th-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; }
+#hud-chat .ct-th-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
 #hud-chat .ct-th-top b { color: #e0a8e8; font-weight: 600; overflow-wrap: anywhere; }
 #hud-chat .ct-th-last { color: var(--fog); font-size: var(--chat-fs-s); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #hud-chat .ct-thread > .ct-n { flex: none; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #a8322a; color: #fff; font: 700 11px/18px var(--sans); font-style: normal; text-align: center; }
@@ -122,7 +122,7 @@ body:not(.touch) #hud-chat .cl-name[data-nick]:hover { text-decoration: underlin
 #hud-chat .chat-card-who { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
 #hud-chat .chat-card-who b { color: var(--gold); font: 600 calc(var(--chat-fs) + 1px) var(--sans); overflow-wrap: anywhere; }
 #hud-chat .chat-card-who span { color: var(--fog); font-size: var(--chat-fs-s); }
-#hud-chat .chat-card-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; align-content: start; min-height: 0; }
+#hud-chat .chat-card-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; align-content: start; min-height: 0; }
 #hud-chat .chat-card-b { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: var(--chat-tap); padding: 2px 8px; box-sizing: border-box; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(111, 90, 56, 0.5); border-radius: 3px; color: var(--bone); font: 600 var(--chat-fs-s)/1.2 var(--sans); text-align: left; cursor: pointer; }
 #hud-chat .chat-card-b:hover { border-color: var(--brass); color: var(--gold); }
 #hud-chat .chat-card-b .ico-sm { width: 18px; height: 18px; margin: 0; flex: none; }
@@ -135,13 +135,13 @@ body:not(.touch) #hud-chat .cl-name[data-nick]:hover { text-decoration: underlin
 #hud-chat .eg { display: inline-flex; align-items: center; justify-content: center; gap: 4px; flex: 1 0 var(--chat-tap); min-width: var(--chat-tap); min-height: var(--chat-tap); padding: 0 4px; box-sizing: border-box; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(111, 90, 56, 0.4); border-radius: 3px; color: var(--fog); font: 600 var(--chat-fs-s) var(--sans); cursor: pointer; white-space: nowrap; }
 #hud-chat .eg.on { flex: 3 0 auto; color: var(--gold); border-color: var(--brass); background: rgba(232, 196, 106, 0.1); }
 #hud-chat .eg:not(.on) .eg-l { display: none; }
-#hud-chat .eg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--chat-tap), 1fr)); gap: 3px; min-height: 0; overflow: hidden; }
+#hud-chat .eg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--chat-tap), 1fr)); gap: 4px; min-height: 0; overflow: hidden; }
 #hud-chat .eg-grid button, #hud-chat #chat-suggest button { display: inline-flex; align-items: center; justify-content: center; min-width: var(--chat-tap); height: var(--chat-tap); padding: 0; background: rgba(255, 255, 255, 0.03); border: 1px solid transparent; border-radius: 3px; cursor: pointer; touch-action: manipulation; }
 #hud-chat .eg-grid button:hover, #hud-chat #chat-suggest button:hover { border-color: var(--brass-dim); background: rgba(232, 196, 106, 0.08); }
 #hud-chat .eg-grid .emo, #hud-chat #chat-suggest .emo { width: 24px; height: 24px; vertical-align: middle; margin: 0; }
 
 /* the autocomplete after «:» */
-#hud-chat #chat-suggest { display: flex; gap: 3px; flex: none; overflow: hidden; padding: 2px; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(111, 90, 56, 0.45); border-radius: 3px; }
+#hud-chat #chat-suggest { display: flex; gap: 4px; flex: none; overflow: hidden; padding: 2px; background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(111, 90, 56, 0.45); border-radius: 3px; }
 #hud-chat #chat-suggest.hidden { display: none; }
 #hud-chat #chat-suggest button { flex: 0 0 var(--chat-tap); }
 
@@ -150,7 +150,7 @@ body:not(.touch) #hud-chat .cl-name[data-nick]:hover { text-decoration: underlin
 #hud-chat #chat-input { display: block; flex: 1 1 auto; min-width: 0; width: auto; height: var(--chat-tap); min-height: var(--chat-tap); margin: 0; padding: 0 8px; box-sizing: border-box; font: 400 max(13px, var(--chat-fs)) var(--sans); }
 #hud-chat .chat-emo-btn { flex: none; width: var(--chat-tap); height: var(--chat-tap); padding: 0; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(111, 90, 56, 0.55); border-radius: 3px; cursor: pointer; }
 #hud-chat .chat-emo-btn .ico-sm { width: 22px; height: 22px; margin: 0; vertical-align: 0; }
-#hud-chat .chat-send { flex: none; height: var(--chat-tap); min-height: var(--chat-tap); padding: 0 10px; white-space: nowrap; font-size: var(--chat-fs-s); }
+#hud-chat .chat-send { flex: none; height: var(--chat-tap); min-height: var(--chat-tap); padding: 0 8px; white-space: nowrap; font-size: var(--chat-fs-s); }
 
 /* ------------------------------------------------------------------ a phone held sideways */
 @media (max-height: 520px) {
@@ -160,14 +160,14 @@ body:not(.touch) #hud-chat .cl-name[data-nick]:hover { text-decoration: underlin
   #hud-chat > .chat-toggle { top: calc(var(--sa-t) + 66px); right: calc(var(--sa-r) + var(--mm, 86px) + 20px); }
   #hud-chat > .chat-toast { top: calc(var(--sa-t) + 66px); right: calc(var(--sa-r) + var(--mm, 86px) + 20px + var(--chat-btn) + 8px); max-width: min(330px, calc(100vw - var(--mm, 86px) - var(--chat-btn) - 240px)); }
   /* open: the sheet over the right, the button at its edge, half way down (clear of the captain's frame and the helm) */
-  #hud-chat > #chat { top: calc(var(--sa-t) + 4px); right: calc(var(--sa-r) + 4px); bottom: calc(max(var(--sa-b), var(--chat-kb)) + 4px); width: var(--chat-w); padding: 4px 6px 5px; }
-  .skinned #hud-chat > #chat { border-width: 5px; border-image-width: 5px; padding: 2px 4px 3px; }
+  #hud-chat > #chat { top: calc(var(--sa-t) + 4px); right: calc(var(--sa-r) + 4px); bottom: calc(max(var(--sa-b), var(--chat-kb)) + 4px); width: var(--chat-w); padding: 4px 6px 4px; }
+  .skinned #hud-chat > #chat { border-width: 5px; border-image-width: 5px; padding: 2px 4px 4px; }
   body.chat-open #hud-chat > .chat-toggle { right: calc(var(--sa-r) + var(--chat-w) + 12px); top: calc(var(--sa-t) + 80px); }
   /* the sea's main controls in the bottom right (Fire, Set sail, the action) step left of the sheet: the helm keeps the
      bottom left, so all of them stay a thumb away while she types */
   body.chat-open #touch > :is(#tc-fire, #tc-ammo, #tc-lock, #tc-special, .tc-act, #tc-cast) { --sa-r: calc(env(safe-area-inset-right, 0px) + var(--chat-w) + 8px); }
-  #hud-chat #chat-tabs { gap: 3px; }
-  #hud-chat #chat-tabs .ct { padding: 0 5px; }
+  #hud-chat #chat-tabs { gap: 4px; }
+  #hud-chat #chat-tabs .ct { padding: 0 4px; }
   /* the field keeps its own size (a phone zooms a field under 16 px only on a tap in portrait; sideways it stays) */
   #hud-chat #chat-input { font-size: max(13px, var(--chat-fs)); }
   #hud-chat .chat-send { padding: 0 8px; }
@@ -248,17 +248,17 @@ body.simple.touch:not(.chat-open):not(.tac) #hud-chat > #chat-toggle .chat-unrea
 #hud-chat .cl-ev-bad .cl-text { color: #f0b8a0; }
 #hud-chat .cl-ev-go { cursor: pointer; touch-action: manipulation; min-height: var(--chat-tap); }
 #hud-chat .cl-ev-go:hover, #hud-chat .cl-ev-go:focus-visible { background: rgba(232, 196, 106, 0.07); outline: none; }
-#hud-chat .cl-ev-sail { display: inline-flex; align-items: center; gap: 3px; align-self: flex-start; color: #8fd3cf; font-size: var(--chat-fs-s); text-decoration: underline; text-underline-offset: 2px; }
+#hud-chat .cl-ev-sail { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; color: #8fd3cf; font-size: var(--chat-fs-s); text-decoration: underline; text-underline-offset: 2px; }
 #hud-chat .cl-ev-sail .ico-sm { width: 14px; height: 14px; margin: 0; }
 
 /* the HUD's icon: a small brass ring under the chat's button, the count of events not read on it */
-#hud-chat > .ev-toggle { position: absolute; display: block; box-sizing: border-box; width: 36px; height: 36px; padding: 5px; border-radius: 50%; border: 2px solid var(--brass-dim); background: rgba(16, 14, 11, 0.9); pointer-events: auto; cursor: pointer; touch-action: manipulation; z-index: 3;
+#hud-chat > .ev-toggle { position: absolute; display: block; box-sizing: border-box; width: 36px; height: 36px; padding: 4px; border-radius: 50%; border: 2px solid var(--brass-dim); background: rgba(16, 14, 11, 0.9); pointer-events: auto; cursor: pointer; touch-action: manipulation; z-index: 3;
   /* a desk: left of the chart, on its top line (under the chart stand its own round buttons) */
   right: calc(var(--sa-r) + var(--mm, 132px) + 30px); top: calc(var(--sa-t) + 16px); }
 #hud-chat > .ev-toggle .ico { display: block; width: 100%; height: 100%; margin: 0; object-fit: contain; }
 #hud-chat > .ev-toggle.has-unread { border-color: var(--brass); filter: drop-shadow(0 0 5px rgba(232, 196, 106, 0.55)); }
 #hud-chat > .ev-toggle .ev-unread { position: absolute; top: -5px; right: -7px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: #a8322a; border: 1px solid #f0c9a0; color: #fff; font: 700 10.5px/15px var(--sans); font-style: normal; text-align: center; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
-#hud-chat > .ev-toggle .ev-unread.wide { font-size: 9.5px; padding: 0 3px; }
+#hud-chat > .ev-toggle .ev-unread.wide { font-size: 9.5px; padding: 0 4px; }
 #hud-chat > .ev-toggle.hidden, body.chat-open #hud-chat > .ev-toggle, body.tac #hud-chat > .ev-toggle { display: none; }
 @media (max-height: 520px) {
   #hud-chat > .ev-toggle { top: calc(var(--sa-t) + 66px + var(--chat-btn) + 6px); right: calc(var(--sa-r) + var(--mm, 86px) + 20px + (var(--chat-btn) - 36px) / 2); }

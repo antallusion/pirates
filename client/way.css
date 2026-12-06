@@ -4,7 +4,7 @@
 
 #modal-panel[data-modal="way"] { width: min(760px, 95vw); height: min(560px, 92vh); }
 .way-head { gap: 12px; flex-wrap: nowrap; }
-.way-ht { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.way-ht { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .way-ht h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .way-art { width: 44px; height: 44px; flex: none; border-radius: 4px; border: 1px solid var(--brass-dim, #5c4a33); object-fit: cover; }
 .way-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
@@ -21,17 +21,17 @@
 .way-btns { display: flex; gap: 4px; }
 .way-btns .btn { white-space: nowrap; }
 .way-note { margin: 8px 0 0; font-size: 12px; line-height: 1.35; }
-.way-empty { margin: 18px 0; text-align: center; }
-.way-offer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; margin: 8px 0 0; }
+.way-empty { margin: 16px 0; text-align: center; }
+.way-offer { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 8px 0 0; }
 .way-offer > div { display: flex; flex-direction: column; min-width: 0; }
 .way-offer .muted { font-size: 12px; }
-.way-foot { display: flex; gap: 8px; padding: 8px 18px 12px; border-top: 1px solid rgba(111, 90, 56, 0.4); flex: none; }
+.way-foot { display: flex; gap: 8px; padding: 8px 16px 12px; border-top: 1px solid rgba(111, 90, 56, 0.4); flex: none; }
 .way-foot .btn { flex: 1 1 0; min-width: 0; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .way-foot .way-all { flex-grow: 1.7; }
 .way-foot .ico-sm { flex: none; }
 .way-sum { font-variant-numeric: tabular-nums; opacity: 0.95; }
 .way-all .ch-short { display: none; }
-.way-card { display: flex; align-items: center; gap: 10px; }
+.way-card { display: flex; align-items: center; gap: 8px; }
 .way-card > .ico-md { flex: none; margin: 0; }
 .way-card .wc-t { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
 .way-card .wc-t b { white-space: nowrap; }
@@ -44,17 +44,17 @@
   .way-card { padding: 4px 8px; gap: 8px; }
   .way-card > .ico-md { width: 26px; height: 26px; }
   #modal-panel[data-modal="way"] { width: 96vw; height: 94vh; }
-  .way-head { padding: 6px 48px 4px 10px; min-height: 0; }
+  .way-head { padding: 6px 48px 4px 8px; min-height: 0; }
   .way-head h2 { font-size: 20px; }
   .way-head .sub { font-size: 12px; }
   .way-art { width: 30px; height: 30px; }
   .way-chips .ph-chip { padding: 1px 6px; font-size: 11px; }
-  .way-body { padding: 6px 10px 4px; }
+  .way-body { padding: 6px 8px 4px; }
   .way-row { grid-template-columns: 30px minmax(0, 1fr) auto auto; padding: 2px 6px; gap: 6px; }
   .way-face { width: 28px; height: 28px; }
   .way-rt b { font-size: 13px; }
-  .way-foot { padding: 5px 10px 6px; gap: 6px; }
-  .way-foot .btn { padding: 5px 6px; font-size: 12px; min-height: 30px; }
+  .way-foot { padding: 4px 8px 6px; gap: 6px; }
+  .way-foot .btn { padding: 4px 6px; font-size: 12px; min-height: 30px; }
   .way-note { margin-top: 4px; font-size: 11px; }
   .way-offer { padding: 4px 8px; }
 }
@@ -85,9 +85,9 @@
 .smg-panel .confirm-body { text-align: left; }
 .smg-ask h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 19px; color: var(--gold); font-family: var(--serif); }
 .smg-ask h3 .ico-md { width: 30px; height: 30px; flex: none; border-radius: 4px; }
-.confirm-panel.smg-panel p { margin: 3px 0; font-size: 16px; line-height: 1.3; text-align: left; }
+.confirm-panel.smg-panel p { margin: 4px 0; font-size: 16px; line-height: 1.3; text-align: left; }
 .confirm-panel.smg-panel p.muted { font-size: 14px; color: #b9ae96; }
-.smg-ways { margin: 2px 0 4px; padding-left: 22px; font-family: var(--serif); font-size: 16px; line-height: 1.3; color: var(--bone); }
+.smg-ways { margin: 2px 0 4px; padding-left: 20px; font-family: var(--serif); font-size: 16px; line-height: 1.3; color: var(--bone); }
 @media (max-height: 520px) {
   .smg-ask h3 { font-size: 16px; margin-bottom: 2px; }
   .smg-ask h3 .ico-md { width: 24px; height: 24px; }

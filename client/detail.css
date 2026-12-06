@@ -9,11 +9,11 @@
   background: linear-gradient(180deg, rgba(24, 22, 19, 0.98), rgba(12, 12, 13, 0.98)); border: 1px solid #b08d57; border-radius: 8px;
   box-shadow: 0 0 0 1px #000, inset 0 0 0 1px rgba(232, 196, 106, 0.12), 0 10px 32px rgba(0, 0, 0, 0.7); color: #e8dcc0; font: 400 13px/1.38 Inter, system-ui, sans-serif; }
 .dc-card::before { content: ''; position: absolute; left: 10px; right: 10px; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--dc-c), transparent); opacity: 0.8; border-radius: 2px; }
-.dc-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 12px 14px 12px; -webkit-overflow-scrolling: touch; }
+.dc-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 12px 12px 12px; -webkit-overflow-scrolling: touch; }
 .dc-x { position: absolute; z-index: 2; top: 4px; right: 4px; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid #6f5a38; border-radius: 50%; background: rgba(10, 10, 12, 0.92); color: #e8dcc0; font: 600 20px/1 Inter, sans-serif; cursor: pointer; }
 .dc-x:hover, .dc-x:focus-visible { border-color: #e0b862; color: #fff; outline: none; box-shadow: 0 0 10px rgba(224, 184, 98, 0.35); }
 
-.dc-head { display: flex; align-items: center; gap: 12px; padding-right: 46px; margin-bottom: 10px; }
+.dc-head { display: flex; align-items: center; gap: 12px; padding-right: 44px; margin-bottom: 8px; }
 .dc-art { flex: 0 0 auto; width: 72px; height: 72px; display: grid; place-items: center; border: 1px solid #6f5a38; border-radius: 6px; background: radial-gradient(circle at 50% 38%, #2a2620, #0f0d0b); overflow: hidden; }
 .dc-art .dc-ico { width: 60px; height: 60px; object-fit: contain; }
 .dc-art-unit { width: 84px; height: 96px; }
@@ -26,7 +26,7 @@
 .dc-name .lvl-chip { margin-right: 6px; font-size: 0.72em; }
 .dc-sub { margin-top: 2px; color: #b6a888; font-size: 12px; }
 
-.dc-body { display: grid; gap: 10px 16px; }
+.dc-body { display: grid; gap: 8px 16px; }
 .dc-body.dc-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .dc-col { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .dc-rows { display: flex; flex-direction: column; gap: 1px; }
@@ -51,7 +51,7 @@
 .dc-extra { overflow: hidden; }
 .dc-extra .tg-army { margin: 0; font-size: 12.5px; }
 .dc-extra .army-mini { width: 26px; height: 26px; cursor: help; }
-.dc-notes { display: flex; flex-direction: column; gap: 5px; }
+.dc-notes { display: flex; flex-direction: column; gap: 4px; }
 .dc-n { margin: 0; }
 .dc-n-gift { color: #9fd3a0; }
 .dc-n-head { color: #e0b862; font-weight: 600; margin-top: 2px; }
@@ -62,7 +62,7 @@
 .dc-h { margin: 0 0 4px; font: 700 13px/1.2 'Cormorant Garamond', Georgia, serif; color: #e0b862; letter-spacing: 0.02em; }
 .dc-src ul { margin: 0 0 6px; padding-left: 16px; }
 .dc-src li { margin: 1px 0; }
-.dc-acts { position: sticky; bottom: -12px; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: 10px -14px -12px; padding: 8px 14px 10px; border-top: 1px solid rgba(176, 141, 87, 0.35); background: linear-gradient(180deg, rgba(16, 15, 14, 0.96), rgba(12, 12, 13, 0.99)); }
+.dc-acts { position: sticky; bottom: -12px; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin: 8px -14px -12px; padding: 8px 12px 8px; border-top: 1px solid rgba(176, 141, 87, 0.35); background: linear-gradient(180deg, rgba(16, 15, 14, 0.96), rgba(12, 12, 13, 0.99)); }
 .dc-acts .btn { min-height: 40px; min-width: 96px; }
 
 /* The ⓘ that opens a card where the tap does something else (a ship's target frame). */
@@ -73,8 +73,8 @@
 
 /* A phone: short screens (held sideways) — a smaller head, the card all of the height. */
 @media (max-height: 520px) {
-  .dc-scroll { padding: 8px 10px 8px; }
-  .dc-head { margin-bottom: 6px; gap: 10px; }
+  .dc-scroll { padding: 8px 8px 8px; }
+  .dc-head { margin-bottom: 6px; gap: 8px; }
   .dc-art { width: 56px; height: 56px; }
   .dc-art .dc-ico { width: 48px; height: 48px; }
   .dc-art-unit { width: 64px; height: 72px; }
@@ -83,7 +83,7 @@
   .dc-name { font-size: 17px; }
   .dc-row { min-height: 22px; }
   .dc-card { font-size: 12.5px; }
-  .dc-acts { bottom: -8px; margin: 8px -10px -8px; padding: 6px 10px 8px; }
+  .dc-acts { bottom: -8px; margin: 8px -10px -8px; padding: 6px 8px 8px; }
 }
 @media (max-width: 520px) {
   .dc-body.dc-two { grid-template-columns: minmax(0, 1fr); }

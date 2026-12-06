@@ -7,7 +7,7 @@ body:has(#minigame:not(.hidden)) #encounter { visibility: hidden; }
 body:has(#minigame:not(.hidden)) #hud-goals, body:has(#minigame:not(.hidden)) #hud-stack { visibility: hidden; }
 @media (max-width: 699px) { body:has(#minigame:not(.hidden)) #tc-menu, body:has(#minigame:not(.hidden)) #hud-menu { visibility: hidden; } }
 
-#minigame .mg-card { background: rgba(10, 12, 16, 0.95); border: 1px solid rgba(232, 196, 106, 0.55); border-radius: 6px; padding: 10px 12px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+#minigame .mg-card { background: rgba(10, 12, 16, 0.95); border: 1px solid rgba(232, 196, 106, 0.55); border-radius: 6px; padding: 8px 12px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
 #minigame .mg-art { position: relative; margin: -4px -6px 8px; aspect-ratio: 2.6 / 1; background: #0b0d10 var(--art-pos, center 25%) / cover no-repeat; border: 1px solid rgba(232, 196, 106, 0.35); border-radius: 4px; box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.8); overflow: hidden; }
 #minigame .mg-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 12, 16, 0) 40%, rgba(10, 12, 16, 0.75)); pointer-events: none; }
 #minigame .mg-face { position: absolute; right: 10px; bottom: 8px; width: 64px; height: 64px; object-fit: cover; border-radius: 50%; border: 2px solid rgba(232, 196, 106, 0.7); background: rgba(10, 12, 16, 0.85); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.7); z-index: 1; }
@@ -15,7 +15,7 @@ body:has(#minigame:not(.hidden)) #hud-goals, body:has(#minigame:not(.hidden)) #h
 #minigame .mg-text, #minigame .mg-q, #minigame .mg-out { margin: 4px 0 8px; font-size: 14px; line-height: 1.45; color: var(--bone, #ddd); }
 #minigame .mg-text { color: #bfb8a8; font-size: 13px; }
 #minigame .mg-q { color: #f2e6c8; font-size: 15px; }
-#minigame .mg-out { color: #f2e6c8; font-size: 15px; padding: 8px 10px; border-radius: 4px; background: rgba(255, 255, 255, 0.03); border-left: 3px solid rgba(232, 196, 106, 0.6); }
+#minigame .mg-out { color: #f2e6c8; font-size: 15px; padding: 8px 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.03); border-left: 3px solid rgba(232, 196, 106, 0.6); }
 #minigame .mg-out.mg-lost { border-left-color: rgba(180, 70, 60, 0.8); }
 #minigame .mg-note { font-size: 12px; color: #9a9384; letter-spacing: 0.04em; text-transform: uppercase; margin: 2px 0 4px; }
 #minigame .mg-note.mg-good { color: #9fd49a; }
@@ -24,7 +24,7 @@ body:has(#minigame:not(.hidden)) #hud-goals, body:has(#minigame:not(.hidden)) #h
 #minigame .mg-weary { font-size: 12px; color: #c9a36a; font-style: italic; margin: 0 0 6px; }
 
 #minigame .mg-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-#minigame .mg-choices .btn, #minigame .mg-pads .btn { flex: 1 1 auto; min-height: 44px; font-size: 13px; padding: 6px 10px; white-space: normal; line-height: 1.25; touch-action: manipulation; }
+#minigame .mg-choices .btn, #minigame .mg-pads .btn { flex: 1 1 auto; min-height: 44px; font-size: 13px; padding: 6px 8px; white-space: normal; line-height: 1.25; touch-action: manipulation; }
 #minigame .mg-choices .mg-opt { flex: 1 1 calc(50% - 6px); }
 #minigame .mg-choices .mg-walk { flex: 0 1 auto; opacity: 0.8; }
 #minigame .mg-choices .mg-sym-btn { flex: 1 1 calc(33% - 6px); display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -50,7 +50,7 @@ body:has(#minigame:not(.hidden)) #hud-goals, body:has(#minigame:not(.hidden)) #h
 #minigame .mg-shell.mg-lift .mg-pearl { opacity: 1; }
 
 /* Memory: the call shown, then the pads. */
-#minigame .mg-seq { display: flex; gap: 5px; justify-content: center; margin: 4px 0 8px; }
+#minigame .mg-seq { display: flex; gap: 4px; justify-content: center; margin: 4px 0 8px; }
 #minigame .mg-slot { width: 30px; height: 30px; border-radius: 4px; border: 1px dashed rgba(232, 196, 106, 0.4); display: flex; align-items: center; justify-content: center; }
 #minigame .mg-slot .mg-flag { width: 20px; height: 14px; margin: 0; }
 #minigame .mg-pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
@@ -82,7 +82,7 @@ body:has(#minigame:not(.hidden)) #hud-goals, body:has(#minigame:not(.hidden)) #h
 
 /* What came of it. */
 #minigame .mg-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 4px; }
-#minigame .mg-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 8px; border-radius: 12px; background: rgba(232, 196, 106, 0.12); border: 1px solid rgba(232, 196, 106, 0.35); color: #e8c46a; }
+#minigame .mg-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 4px 8px; border-radius: 12px; background: rgba(232, 196, 106, 0.12); border: 1px solid rgba(232, 196, 106, 0.35); color: #e8c46a; }
 
 @media (min-width: 700px) and (max-width: 1099px) and (min-height: 521px) { #minigame { top: calc(var(--sa-t, 0px) + var(--mm, 0px) + 56px); } }
 @media (max-width: 420px) {

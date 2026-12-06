@@ -61,7 +61,7 @@ body.simple .sea-round:focus-visible, body.simple #touch > .tc-big:focus-visible
 
 /* ---------- the keys on the rims (a desk): small enamel chips with a brass edge — the keys' help, no line of words */
 .kc { display: none; }
-body.simple:not(.touch) .kc { position: absolute; z-index: 3; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 2px 5px 0; box-sizing: border-box; /* (2 px over: the capital on the middle — align.mjs) */
+body.simple:not(.touch) .kc { position: absolute; z-index: 3; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 2px 4px 0; box-sizing: border-box; /* (2 px over: the capital on the middle — align.mjs) */
   border-radius: 4px; background: linear-gradient(180deg, #33291d, #120e0a); box-shadow: inset 0 0 0 1px rgba(196, 160, 102, 0.9), inset 0 1px 0 rgba(255, 228, 170, 0.18), 0 2px 4px rgba(0, 0, 0, 0.85);
   color: #efe6d2; font: 700 10.5px/1 var(--k-font-sans); letter-spacing: 0.02em; text-shadow: 0 1px 1px #000; white-space: nowrap; pointer-events: none; font-variant-numeric: proportional-nums; } /* (a tabular «1» stood 1.5 px left of the chip's middle) */
 body.simple:not(.touch) .kc.hidden { display: none; }
@@ -98,8 +98,8 @@ body.simple.touch #hud-captain { pointer-events: auto; cursor: pointer; -webkit-
   background: linear-gradient(180deg, #221a14, #0e0b08); box-shadow: 0 0 0 1px #6f5a38, 0 2px 4px rgba(0, 0, 0, 0.8); font: 700 11px/1 var(--k-font-sans); color: #e6d9c0; pointer-events: none; }
 .cs-law.sk { box-shadow: 0 0 0 1px #a3302a, 0 0 8px rgba(163, 48, 42, 0.7); color: #f2a090; }
 .cs-law .cs-fl { transform: scale(0.8); transform-origin: left center; margin-right: -3px; }
-.cs-body { display: grid; grid-template-columns: auto; gap: 3px; min-width: 0; padding: 4px 10px 4px 2px; background: radial-gradient(ellipse 80% 70% at 35% 50%, rgba(5, 6, 8, 0.5), transparent 78%); }
-.cs-row { display: flex; align-items: center; gap: 5px; height: 14px; }
+.cs-body { display: grid; grid-template-columns: auto; gap: 4px; min-width: 0; padding: 4px 8px 4px 2px; background: radial-gradient(ellipse 80% 70% at 35% 50%, rgba(5, 6, 8, 0.5), transparent 78%); }
+.cs-row { display: flex; align-items: center; gap: 4px; height: 14px; }
 .cs-ico { flex: none; width: 16px; height: 16px; object-fit: contain; margin: 0; filter: drop-shadow(0 1px 1px #000); }
 /* the bar in its brass sheath (ui.bar): the fill inside the sheath's middle */
 .cs-bar { position: relative; flex: none; width: var(--cs-bar); height: 13px; box-sizing: border-box; border-radius: 0; overflow: hidden;
@@ -120,8 +120,8 @@ body.simple .cs-hold-over .cs-over { animation: cs-over 1.6s ease-in-out infinit
 @keyframes cs-over { 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { body.simple .cs-hold-over .cs-over { animation: none; } }
 /* the ships with her: tiny chips of hull (and crew) under the purse; a tap looks at her */
-.cs-escs { height: auto; gap: 4px; margin: 1px 0 0 21px; flex-wrap: nowrap; }
-.cs-esc { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 5px 0 2px; border: 0; border-radius: var(--k-r-round); cursor: pointer;
+.cs-escs { height: auto; gap: 4px; margin: 1px 0 0 20px; flex-wrap: nowrap; }
+.cs-esc { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 4px 0 2px; border: 0; border-radius: var(--k-r-round); cursor: pointer;
   background: linear-gradient(180deg, rgba(30, 24, 17, 0.88), rgba(10, 9, 7, 0.88)); box-shadow: inset 0 0 0 1px rgba(176, 141, 87, 0.55), 0 1px 3px rgba(0, 0, 0, 0.7); -webkit-tap-highlight-color: transparent; }
 .cs-esc:focus-visible { outline: 2px solid var(--k-gold); outline-offset: 2px; }
 .cs-eico { width: 14px; height: 14px; object-fit: contain; margin: 0; filter: drop-shadow(0 1px 1px #000); }
@@ -135,7 +135,7 @@ body.simple .cs-hold-over .cs-over { animation: cs-over 1.6s ease-in-out infinit
 .cs-esc-more { font: 700 10.5px/18px var(--k-font-sans); color: var(--k-bone); text-shadow: 0 1px 2px #000; }
 body.touch .cs-esc { height: 22px; } /* a finger's chip */
 .cs-v { min-width: 34px; font: 600 11px/1 var(--k-font-sans); color: var(--k-bone); text-shadow: 0 1px 2px #000, 0 0 4px #000; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.cs-silver { justify-self: start; display: inline-flex; align-items: center; gap: 4px; margin: 1px 0 0 21px; padding: 1px 8px 1px 3px; border-radius: var(--k-r-round);
+.cs-silver { justify-self: start; display: inline-flex; align-items: center; gap: 4px; margin: 1px 0 0 20px; padding: 1px 8px 1px 4px; border-radius: var(--k-r-round);
   background: linear-gradient(180deg, rgba(30, 24, 17, 0.88), rgba(10, 9, 7, 0.88)); box-shadow: inset 0 0 0 1px rgba(176, 141, 87, 0.6), 0 1px 3px rgba(0, 0, 0, 0.7); color: var(--k-gold); font: 600 11px/16px var(--k-font-sans); font-variant-numeric: tabular-nums; }
 .cs-coin { width: 14px; height: 14px; object-fit: contain; margin: 0; }
 @media (hover: hover) and (pointer: fine) { body.simple:not(.touch) #hud-captain:hover .cs-frame .pav-ring { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.85)) brightness(1.22) drop-shadow(0 0 6px rgba(224, 184, 98, 0.45)); } }
@@ -222,14 +222,14 @@ body.simple.touch:not(.chat-open):not(.tac) #hud-chat > .chat-toast { top: var(-
    under it (red in the last hour: .urgent), the count of offers on the top-right */
 body.simple #hud #touch > #tc-offer { color: var(--k-gold); filter: drop-shadow(0 0 5px rgba(232, 196, 106, 0.55)); animation: tc-offer-glow 2.8s ease-in-out infinite; }
 body.simple #hud #touch > #tc-offer.hidden { display: none; }
-body.simple #hud #touch > #tc-offer .tc-offer-off { position: absolute; top: -5px; left: -2px; z-index: 3; padding: 0 3px; border-radius: 5px; font: 800 8.5px/12px var(--k-font-sans); font-style: normal; color: #fff;
+body.simple #hud #touch > #tc-offer .tc-offer-off { position: absolute; top: -5px; left: -2px; z-index: 3; padding: 0 4px; border-radius: 5px; font: 800 8.5px/12px var(--k-font-sans); font-style: normal; color: #fff;
   background: linear-gradient(180deg, #c0392b, #7d1d14); box-shadow: 0 1px 3px #000; pointer-events: none; }
 body.simple #hud #touch > #tc-offer .tc-offer-t { position: absolute; z-index: 3; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); padding: 0 4px; border-radius: var(--k-r-round);
   background: linear-gradient(180deg, rgba(30, 24, 17, 0.94), rgba(10, 9, 7, 0.94)); box-shadow: inset 0 0 0 1px rgba(224, 184, 98, 0.6), 0 1px 3px rgba(0, 0, 0, 0.8);
   font: 700 9.5px/13px var(--k-font-sans); white-space: nowrap; pointer-events: none; }
 /* (a short screen: «Остров» stays in the row in a fight now, 2026-10-18 — the clock under the offer a size smaller, clear
    of its word: 480×270 ran them 1 px into each other) */
-@media (max-height: 520px) { body.simple #hud #touch > #tc-offer .tc-offer-t { padding: 0 3px; font-size: 8.5px; line-height: 12px; } }
+@media (max-height: 520px) { body.simple #hud #touch > #tc-offer .tc-offer-t { padding: 0 4px; font-size: 8.5px; line-height: 12px; } }
 @keyframes tc-offer-glow { 0%, 100% { filter: drop-shadow(0 0 3px rgba(232, 196, 106, 0.35)); } 50% { filter: drop-shadow(0 0 8px rgba(240, 206, 120, 0.75)); } }
 body.reduce-motion #hud #touch > #tc-offer { animation: none; }
 @media (prefers-reduced-motion: reduce) { body.simple #hud #touch > #tc-offer { animation: none; } }
@@ -270,7 +270,7 @@ body.simple #hud-stack > * { max-width: 100% !important; }
 body.simple #hud-stack > :is(.hud-block, #hud-watch) { align-self: stretch; }
 /* her mark: words on a touch screen (her card is «Цель»'s long press), a button on a desk (a click opens it) */
 body.simple #hud-stack > #tc-target { order: -50; align-self: center; width: auto !important; max-width: min(460px, 100%) !important; pointer-events: none; }
-body.simple #tc-target .k-target { width: auto; max-width: 100%; height: 36px; gap: 10px; padding: 0 10px; background: rgba(11, 13, 16, 0.78); text-align: left; }
+body.simple #tc-target .k-target { width: auto; max-width: 100%; height: 36px; gap: 8px; padding: 0 8px; background: rgba(11, 13, 16, 0.78); text-align: left; }
 /* her name first: «в дальности» gives way before it does (docs/23, docs/24: a long name was cut to «Желе…» beside it) */
 body.simple #tc-target .k-target-name { flex: 0 1 auto; min-width: 6.5em; }
 body.simple #tc-target .k-target-range { flex: none; padding: 2px 6px; border-radius: var(--k-r-2); font: 600 10.5px/1.3 var(--k-font-sans); color: var(--k-haze); background-color: rgba(138, 153, 165, 0.12); }
@@ -286,8 +286,8 @@ body.simple #tc-target .k-target-bars { flex: none; width: 56px; min-width: 0; }
 body.simple:not(.touch) #tc-target .k-target { pointer-events: auto; }
 body.simple.touch #tc-target .k-target { pointer-events: none; }
 /* a world boss: one slim line — its name and its strength (the rest in its card on the chart) */
-body.simple #hud-stack > #hud-boss { order: -40; align-self: center; width: min(360px, 100%) !important; display: grid; grid-template-columns: auto minmax(60px, 1fr); align-items: center; column-gap: 10px;
-  padding: 4px 10px; border-radius: var(--k-r-2); background: linear-gradient(90deg, rgba(8, 8, 9, 0.85), rgba(8, 8, 9, 0.6)); border: 0; box-shadow: inset 0 0 0 1px rgba(178, 58, 58, 0.45); text-align: left; }
+body.simple #hud-stack > #hud-boss { order: -40; align-self: center; width: min(360px, 100%) !important; display: grid; grid-template-columns: auto minmax(60px, 1fr); align-items: center; column-gap: 8px;
+  padding: 4px 8px; border-radius: var(--k-r-2); background: linear-gradient(90deg, rgba(8, 8, 9, 0.85), rgba(8, 8, 9, 0.6)); border: 0; box-shadow: inset 0 0 0 1px rgba(178, 58, 58, 0.45); text-align: left; }
 body.simple #hud-boss .bname { font: 400 13px/1.2 var(--k-font-display); letter-spacing: 0.05em; color: var(--k-bone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.simple #hud-boss .bbar { height: 5px; margin: 0; border: 0; border-radius: var(--k-r-round); overflow: hidden; background: #1b1512; box-shadow: inset 0 0 0 1px rgba(5, 6, 7, 0.9); }
 body.simple #hud-boss :is(.bphase, .bparts, .bhint, .byou) { display: none !important; }
@@ -307,7 +307,7 @@ body.reduce-motion #sea-herald.go { animation: none; }
    sea's name for six seconds and a half, the danger's red on its edge — no rules, anyone may attack anyone, the flag
    does not protect */
 #lawless-note.hidden { display: none !important; }
-body.simple #hud-stack > #lawless-note { order: -29; align-self: stretch; display: flex; align-items: flex-start; gap: 8px; padding: 5px 10px; pointer-events: none;
+body.simple #hud-stack > #lawless-note { order: -29; align-self: stretch; display: flex; align-items: flex-start; gap: 8px; padding: 4px 8px; pointer-events: none;
   border-left: 3px solid #b23a3a; border-radius: var(--k-r-2); background: linear-gradient(90deg, rgba(40, 10, 9, 0.9), rgba(12, 8, 8, 0.8));
   box-shadow: inset 0 0 0 1px rgba(178, 58, 58, 0.45), 0 2px 6px rgba(0, 0, 0, 0.6); color: var(--k-bone); font: 500 12px/1.3 var(--k-font-sans); text-align: left; }
 #lawless-note b { color: #f0b0a2; font-weight: 700; }
@@ -334,15 +334,15 @@ body.simple:has(:is(#advcard, #encounter, #surrender, #lairchest):not(.hidden)) 
 body.simple:has(:is(#advcard, #encounter, #surrender, #lairchest):not(.hidden)) #hud #hud-stack { top: calc(var(--sa-t) + 8px + var(--as-shift, 0px)) !important; }
 body.simple #advcard > .ac-card { box-sizing: border-box; min-width: 0; margin: 0; }
 body.simple #advcard .ac-head { cursor: pointer; }
-body.simple #advcard .ac-head .enc-h::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 0 3px 8px; border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+body.simple #advcard .ac-head .enc-h::after { content: ''; display: inline-block; width: 6px; height: 6px; margin: 0 0 4px 8px; border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 body.simple #advcard .ac-card.open .ac-head .enc-h::after { transform: rotate(-135deg); margin-bottom: 0; }
 body.simple #advcard > .ac-card:not(.open) > :not(.ac-head):not(.ac-acts):not(.ac-guard), body.simple #advcard > .ac-card:not(.open) .ac-guard > :not(.ac-acts), body.simple #advcard > .ac-card:not(.open) .ac-sub { display: none; }
 /* unfolded and scrolling (a short screen in a fight): its order stays at the foot of what shows */
-body.simple #advcard .ac-card.open .ac-acts { position: sticky; bottom: 0; z-index: 1; padding: 3px 0 2px; background: rgba(10, 12, 16, 0.96); }
+body.simple #advcard .ac-card.open .ac-acts { position: sticky; bottom: 0; z-index: 1; padding: 4px 0 2px; background: rgba(10, 12, 16, 0.96); }
 /* folded: one row — its picture, its name, its order, the cross; a narrow band (a phone of 480 px) two — the picture
    and the name over the order and the cross; the narrowest drops the picture so the name keeps one line */
 body.simple #advcard { container-type: inline-size; }
-body.simple #advcard > .ac-card:not(.open):not(.ac-dcard) { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: flex-end; gap: 3px 8px; padding: 3px 8px; }
+body.simple #advcard > .ac-card:not(.open):not(.ac-dcard) { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: flex-end; gap: 4px 8px; padding: 4px 8px; }
 body.simple #advcard > .ac-card:not(.open):not(.ac-dcard) > .ac-head { display: contents; }
 body.simple #advcard > .ac-card:not(.open):not(.ac-dcard) .ac-art { order: 0; flex: none; }
 body.simple #advcard > .ac-card:not(.open):not(.ac-dcard) .ac-id { order: 1; flex: 1 1 8em; min-width: 0; cursor: pointer; }
@@ -399,7 +399,7 @@ body.simple.touch:not(.sea-docked) #touch > #tc-sail { position: absolute; displ
 body.simple #tc-sail .tc-sail-b { position: relative; flex: none; width: var(--sb); height: var(--sb); min-width: 0; min-height: 0; padding: 0; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 body.simple #tc-sail .tc-sail-g { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; font: 700 22px/1 var(--k-font-sans); color: var(--k-gold); text-shadow: 0 1px 2px #000, 0 0 4px #000; }
 body.simple #tc-sail .tc-sail-b:disabled { opacity: 0.45; }
-body.simple #tc-sail .tc-sail-pips { flex: none; display: flex; align-items: center; gap: 3px; height: 10px; padding: 0 5px; border-radius: var(--k-r-round);
+body.simple #tc-sail .tc-sail-pips { flex: none; display: flex; align-items: center; gap: 4px; height: 10px; padding: 0 4px; border-radius: var(--k-r-round);
   background: linear-gradient(180deg, rgba(30, 24, 17, 0.92), rgba(10, 9, 7, 0.92)); box-shadow: inset 0 0 0 1px rgba(176, 141, 87, 0.65), 0 1px 3px rgba(0, 0, 0, 0.7); }
 body.simple #tc-sail .tc-sail-pips > i { width: 5px; height: 5px; border-radius: 1px; background: rgba(230, 220, 203, 0.22); }
 body.simple #tc-sail:is([data-sail="1"], [data-sail="2"], [data-sail="3"], [data-sail="4"]) .tc-sail-pips > i:nth-child(1),
@@ -449,7 +449,7 @@ body.simple #touch > #tc-fire.loaded::after { filter: drop-shadow(0 2px 2px rgba
 body.simple #touch > #tc-fire.loaded .tc-ring { filter: drop-shadow(0 0 5px rgba(255, 190, 90, 0.85)); }
 /* «Снаряд»: the shot loaded, its count on a pill under the rim */
 body.simple #touch > #tc-ammo .tc-ammo-pic { position: absolute; inset: 0; }
-body.simple #touch > #tc-ammo .tc-ammo-n { position: absolute; z-index: 2; left: 50%; bottom: -11px; transform: translateX(-50%); min-width: 22px; height: 16px; padding: 0 5px; box-sizing: border-box; border-radius: var(--k-r-round);
+body.simple #touch > #tc-ammo .tc-ammo-n { position: absolute; z-index: 2; left: 50%; bottom: -11px; transform: translateX(-50%); min-width: 22px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: var(--k-r-round);
   background: linear-gradient(180deg, #2c241a, #0e0b08); box-shadow: inset 0 0 0 1px rgba(196, 160, 102, 0.8), 0 1px 3px #000; color: var(--k-bone); font: 700 10px/16px var(--k-font-sans); text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; }
 body.simple #touch > #tc-ammo.empty .tc-ammo-n { color: #ffd2c4; background: linear-gradient(180deg, #6a1f17, #2a0b08); box-shadow: inset 0 0 0 1px rgba(230, 120, 96, 0.9), 0 1px 3px #000; }
 /* «Цель»: the spyglass; the ring lit gold while a mark is held */
@@ -582,7 +582,7 @@ body.touch .tm-item { width: 48px; height: 48px; }
 body.touch .tm-l { font-size: 12.5px; line-height: 18px; }
 /* One choice left (owner, 2026-10-31: a thing of the deep — «Атаковать» alone): one big button, its word bold */
 .tm.tm-single .tm-item, body.touch .tm.tm-single .tm-item { width: 60px; height: 60px; }
-.tm.tm-single .tm-l { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--k-gold); padding: 3px 10px; }
+.tm.tm-single .tm-l { font-size: 14px; line-height: 20px; font-weight: 700; color: var(--k-gold); padding: 4px 8px; }
 /* forum post 67: the drowned's «Атаковать» says where the talks come from («Переговоры — со Святилищем…») */
 .tm-sub { display: block; font: 400 11px/14px var(--k-font-sans); color: rgba(200, 222, 214, 0.86); letter-spacing: 0; }
 
@@ -593,7 +593,7 @@ body.touch .tm-l { font-size: 12.5px; line-height: 18px; }
 /* a tile (owner, 2026-10-15: «иконки и текст не должны залезать на край окантовки кнопок, все четко должно быть
    отцентровано и текст подними он рядом с иконкой должен быть с небольшим паддингом»): its picture and word one group in
    the middle of the frame, the word just under the picture, a safe padding inside the painted border all round */
-.k-tile, .skinned .k-tile.k-btn { --tile-ico: 32px; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 5px 8px;
+.k-tile, .skinned .k-tile.k-btn { --tile-ico: 32px; flex-direction: column; justify-content: center; align-items: center; gap: 2px; padding: 4px 8px;
   min-height: calc(var(--tile-ico) + 2px + 1.25em + 10px + 16px); }
 .k-tile .k-btn-l { line-height: 1.2; }
 @media (max-height: 520px) { .k-tile, .skinned .k-tile.k-btn { --tile-ico: calc(26px + 6 * var(--u, 1px)); } }
@@ -638,7 +638,7 @@ body.touch.sea-docked #touch > #tc-fire { display: none; }
 .tb-prims, .tb-moves { font-size: 11px; }
 .tb-moves i { display: none; }
 .tb-pips { margin-top: 1px; }
-.tb-mid { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 10px; row-gap: 3px; align-self: start; }
+.tb-mid { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: baseline; column-gap: 8px; row-gap: 4px; align-self: start; }
 .tb-mid .tb-timer { grid-column: 1 / -1; justify-self: center; width: min(320px, 100%); }
 .tb-queue { justify-content: center; }
 .tb-feed { justify-content: flex-start; text-align: center; min-height: 0; }
@@ -646,7 +646,7 @@ body.touch.sea-docked #touch > #tc-fire { display: none; }
 .tb-spells, .tb-acts { align-content: end; align-self: end; }
 @media (min-width: 900px) and (min-height: 521px) and (min-aspect-ratio: 7/5) {
   .tb-root { grid-template-columns: clamp(190px, 17vw, 250px) minmax(0, 1fr) clamp(190px, 17vw, 250px); grid-template-rows: auto auto auto minmax(0, 1fr);
-    grid-template-areas: "you mid foe" "you queue foe" "you feed foe" "spells stage acts"; row-gap: 4px; padding: 8px 14px 10px; }
+    grid-template-areas: "you mid foe" "you queue foe" "you feed foe" "spells stage acts"; row-gap: 4px; padding: 8px 12px 8px; }
   .tb-hero .tb-face { width: 50px; height: 50px; }
   .tb-who b { font-size: 18px; }
   .tb-queue { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 4px 2px 6px; }
@@ -701,18 +701,18 @@ body.touch.sea-docked #touch > #tc-fire { display: none; }
 /* the round's sheet opens beside her face */
 body.tac-ph .tb-sheet { left: calc(env(safe-area-inset-left, 0px) + 64px); }
 /* the figures and faces elsewhere in round frames: whole inside the circle (the crop check), on the painted dark */
-.tb-card-h .ico-md, .tb-card-h .ico-md.fig { object-fit: contain; object-position: 50% 50%; border-radius: 14%; padding: 3px; box-sizing: border-box; }
+.tb-card-h .ico-md, .tb-card-h .ico-md.fig { object-fit: contain; object-position: 50% 50%; border-radius: 14%; padding: 4px; box-sizing: border-box; }
 .army-face-sm { object-fit: contain; border-radius: 14%; padding: 2px; box-sizing: border-box; background: radial-gradient(circle at 50% 40%, #2a2620, #110e0b); }
 img.beast-face.fig { object-fit: contain; object-position: 50% 50%; }
 #advcard .ac-art.fig { object-fit: contain; object-position: 50% 50%; border-radius: 14%; }
 
 /* ---------- the captain's sheet: her record (what left the HUD's plate: the law, the experience, the points) */
-.hx-record { display: grid; gap: 4px; margin: 0 0 var(--k-sp-2); padding: 6px 10px; border-radius: var(--k-r-2); background: rgba(10, 11, 13, 0.5); box-shadow: inset 0 0 0 1px rgba(111, 90, 56, 0.35); }
+.hx-record { display: grid; gap: 4px; margin: 0 0 var(--k-sp-2); padding: 6px 8px; border-radius: var(--k-r-2); background: rgba(10, 11, 13, 0.5); box-shadow: inset 0 0 0 1px rgba(111, 90, 56, 0.35); }
 .hx-xp { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; align-items: center; gap: 8px; font-size: 12px; }
 .hx-xp .fbar.xp { height: 7px; margin: 0; border-radius: var(--k-r-round); overflow: hidden; }
 .hx-xpl, .hx-xpv { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .hx-xpv { color: var(--k-haze); }
-.hx-recl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; }
+.hx-recl { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; }
 .hx-law, .hx-pts, .hx-silver { display: inline-flex; align-items: center; gap: 4px; }
 
 /* ---------- a ship striking her colours on a short screen (the popup budget: the card alone was 15% of 640×360, its
@@ -721,7 +721,7 @@ img.beast-face.fig { object-fit: contain; object-position: 50% 50%; }
   body.touch #surrender .sur-choice { padding: 0 1px; }
   body.touch.skinned #surrender .sur-choice { border-width: 4px 5px; border-image-width: 4px 5px; }
   body.touch #surrender .sur-choice b { font-size: 10.5px; line-height: 1.05; letter-spacing: -0.01em; hyphens: auto; }
-  body.touch #surrender .enc-card { padding: 4px 6px 5px; row-gap: 3px; }
+  body.touch #surrender .enc-card { padding: 4px 6px 4px; row-gap: 4px; }
   /* the words of the sea wait while she answers (a toast over the card's band counted twice) */
   body.simple.touch:has(#surrender:not(.hidden)) #toasts { display: none !important; }
 }
@@ -734,7 +734,7 @@ img.beast-face.fig { object-fit: contain; object-position: 50% 50%; }
 .tb-q .tb-qcap { position: absolute; left: -6px; top: -6px; width: 15px; height: 15px; border-radius: 50%; background-color: #15110d; box-shadow: 0 0 0 1.5px var(--cap), 0 1px 3px rgba(0, 0, 0, 0.8); pointer-events: none; }
 .tb-cap { position: relative; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #15110d; box-shadow: 0 0 0 2px var(--cap), 0 2px 6px rgba(0, 0, 0, 0.75); }
 .tb-cap .tb-capf { position: absolute; inset: 1px; border-radius: 50%; }
-.tb-cap b { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); min-width: 16px; padding: 0 3px; box-sizing: border-box; border-radius: 6px; background: rgba(12, 10, 8, 0.94);
+.tb-cap b { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); min-width: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 6px; background: rgba(12, 10, 8, 0.94);
   box-shadow: 0 0 0 1px var(--brass-dim); color: var(--bone); font: 700 9px/12px var(--k-font-sans, sans-serif); text-align: center; font-variant-numeric: tabular-nums; }
 .tb-cap.turn { box-shadow: 0 0 0 2px var(--cap), 0 0 0 4px var(--gold), 0 0 10px rgba(224, 184, 98, 0.7); }
 .tb-cap.auto .tb-capf { filter: saturate(0.5); }
@@ -742,9 +742,9 @@ img.beast-face.fig { object-fit: contain; object-position: 50% 50%; }
 .tb-capr.you { left: calc(env(safe-area-inset-left, 0px) + 64px); }
 .tb-capr.foe { right: calc(env(safe-area-inset-right, 0px) + 64px); flex-direction: row-reverse; }
 body.tac-ph .tb-grouped .tb-top { left: calc(env(safe-area-inset-left, 0px) + 128px); right: calc(env(safe-area-inset-right, 0px) + 128px); }
-.tb-caps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 5px; }
+.tb-caps { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
 .tb-caps .tb-cap { width: 22px; height: 22px; }
-.tb-capn { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.tb-capn { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .tb-capn i { font-style: normal; font-size: 11px; color: var(--bone); max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-coming { font-size: 11px; color: var(--k-haze, #b9b2a2); }
 .tb-clock.ally { box-shadow: 0 0 0 1px var(--cap, #5fd6b8); }
@@ -769,7 +769,7 @@ body.tac-ph .tb-grouped .tb-top { left: calc(env(safe-area-inset-left, 0px) + 12
 .bo-st.on { opacity: 1; border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
 .bo-st .bo-ico { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: contain; }
 .bo-st b { position: absolute; right: -3px; bottom: -3px; padding: 0 2px; font-size: 9px; line-height: 12px; border-radius: 3px; background: #111; color: var(--bone); }
-.bo-auto { display: inline-flex; align-items: center; gap: 3px; flex: none; font-size: 10px; color: var(--k-haze, #b9b2a2); max-width: 92px; line-height: 1.1; }
+.bo-auto { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 10px; color: var(--k-haze, #b9b2a2); max-width: 92px; line-height: 1.1; }
 .bo-go { flex: none; }
 .bo-auto .bo-as { display: none; }
 @media (max-height: 420px) {
@@ -797,7 +797,7 @@ body.touch #touch > .tc-actrow.hidden { display: none; }
 #touch > .tc-actrow > .tc-pop { animation: tc-pop 180ms var(--k-ease-out, ease-out) both; transform-origin: 100% 100%; }
 #touch > .tc-actrow.tc-out > * { animation: tc-out 160ms ease-in both; transform-origin: 100% 100%; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { #touch > .tc-actrow > .tc-pop, #touch > .tc-actrow.tc-out > * { animation-duration: 1ms; } }
-body.touch #touch > .tc-actrow > .k-btn { flex: none; min-width: 0; height: var(--f-tap, 36px); min-height: var(--f-tap, 36px); padding: 0 calc(8px + 3 * var(--u, 1px)); gap: calc(3px + 2 * var(--u, 1px));
+body.touch #touch > .tc-actrow > .k-btn { flex: none; min-width: 0; height: var(--f-tap, 36px); min-height: var(--f-tap, 36px); padding: 0 calc(8px + 3 * var(--u, 1px)); gap: calc(4px + 2 * var(--u, 1px));
   font-size: var(--f-fs, 12.5px); line-height: 1; white-space: nowrap; text-wrap: nowrap; border-radius: var(--k-r-round); pointer-events: auto; }
 body.touch #touch > .tc-actrow > .k-btn .k-btn-ico, body.touch #touch > .tc-actrow .tc-act-ico img { width: var(--f-ico, 20px); height: var(--f-ico, 20px); flex: none; margin: 0; }
 body.touch #touch > .tc-actrow > .k-btn .k-btn-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -837,18 +837,18 @@ body.simple:not(.touch) #hud-prompt .act-btn { --h: 30px; font-size: 12px; }
 .cap-news > span { flex: 1 1 auto; min-width: 0; }
 .cap-news > .cs-pts { position: static; flex: none; display: inline-block; }
 .cap-news > .k-btn { flex: none; min-height: var(--f-tap, 34px); padding: 0 12px; font-size: var(--f-fs, 12.5px); }
-.cap-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(5px + 3 * var(--u, 1px)); }
-.cap-tiles > .cap-tile { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: max(calc(36px + 8 * var(--u, 1px)), calc(var(--f-ico, 22px) + 22px)); padding: 0 10px; font-size: var(--f-fs-m, 13px); text-align: left; white-space: nowrap; }
+.cap-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(4px + 3 * var(--u, 1px)); }
+.cap-tiles > .cap-tile { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 8px; min-height: max(calc(36px + 8 * var(--u, 1px)), calc(var(--f-ico, 22px) + 22px)); padding: 0 8px; font-size: var(--f-fs-m, 13px); text-align: left; white-space: nowrap; }
 .cap-tile .cap-ico { width: var(--f-ico, 22px); height: var(--f-ico, 22px); object-fit: contain; flex: none; margin: 0; }
 .cap-tile .k-btn-l { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cap-tile .k-badge { position: absolute; top: -6px; right: -6px; }
 @media (min-height: 521px) and (min-width: 900px) { .cap-menu.k-sheet { max-width: 560px; margin-inline: auto; } }
 .cap-acc { display: flex; flex-direction: column; gap: 6px; }
 .cap-acc .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
-.cap-acc .cap-f { display: flex; flex-direction: column; gap: 3px; font-size: var(--f-fs-s, 11.5px); color: var(--k-haze); }
+.cap-acc .cap-f { display: flex; flex-direction: column; gap: 4px; font-size: var(--f-fs-s, 11.5px); color: var(--k-haze); }
 .cap-acc input, .cap-acc textarea { font: inherit; font-size: 16px; color: var(--k-bone); background: rgba(8, 9, 11, 0.85); border: 1px solid var(--k-brass-dim); border-radius: var(--k-r-1, 4px); padding: 6px 8px; }
 .cap-acc .cap-row { display: flex; justify-content: space-between; gap: 8px; }
-.cap-acc .cap-row > .k-btn, .cap-acc .cap-switch { min-height: var(--f-tap, 34px); padding: 0 14px; }
+.cap-acc .cap-row > .k-btn, .cap-acc .cap-switch { min-height: var(--f-tap, 34px); padding: 0 12px; }
 .cap-acc .cap-switch { align-self: flex-start; background: none; border-color: transparent; color: var(--k-haze); text-decoration: underline; }
 .cap-acc .cap-msg:empty { display: none; }
 /* forum post 66: the free rename's refusal stands out ("Имя не подходит: выберите другое") */
@@ -864,7 +864,7 @@ body.simple:not(.touch) #hud-prompt .act-btn { --h: 30px; font-size: 12px; }
 @keyframes tb-qpop { 0% { transform: translateY(-9px) scale(1.25); } 100% { transform: none; } }
 .tb-q.waited { filter: saturate(0.55) brightness(0.85); }
 .tb-q.focus { outline: 2px solid #ffe29a; outline-offset: 2px; }
-.tb-qup { position: absolute; left: -6px; top: -7px; min-width: 16px; height: 14px; padding: 0 3px; box-sizing: border-box; border-radius: 7px; background: #e8c46a; color: #1a1209;
+.tb-qup { position: absolute; left: -6px; top: -7px; min-width: 16px; height: 14px; padding: 0 4px; box-sizing: border-box; border-radius: 7px; background: #e8c46a; color: #1a1209;
   font: 800 9.5px/14px var(--k-font-sans, sans-serif); font-style: normal; text-align: center; pointer-events: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.8); }
 .tb-qw { position: absolute; left: -6px; top: -6px; width: 15px; height: 15px; border-radius: 50%; background: #15110d; box-shadow: 0 0 0 1px #8a7a5a; pointer-events: none; }
 .tb-qw .ico-xs { position: absolute; inset: 1px; width: 13px; height: 13px; margin: 0; }
@@ -873,7 +873,7 @@ body.simple:not(.touch) #hud-prompt .act-btn { --h: 30px; font-size: 12px; }
 body.tac-ph .tb-qbar { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); left: calc(env(safe-area-inset-left, 0px) + 62px); right: calc(env(safe-area-inset-right, 0px) + 62px);
   display: flex; align-items: center; justify-content: center; gap: 4px; pointer-events: none; }
 body.tac-ph .tb-grouped .tb-qbar { top: calc(env(safe-area-inset-top, 0px) + 46px); }
-.tb-qrow { display: flex; align-items: center; gap: 4px; padding: 3px 5px 5px; border-radius: 18px; background: rgba(10, 9, 8, 0.62); pointer-events: auto; overflow: visible; }
+.tb-qrow { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px; border-radius: 18px; background: rgba(10, 9, 8, 0.62); pointer-events: auto; overflow: visible; }
 .tb-qrow .tb-q { width: 28px; height: 28px; }
 .tb-qrow .tb-q b { font-size: 9px; line-height: 12px; right: -5px; bottom: -6px; }
 .tb-qrow .tb-qsep { width: 1px; height: 20px; margin: 0 2px; background: rgba(232, 196, 106, 0.4); }
@@ -883,7 +883,7 @@ body.tac-ph .tb-grouped .tb-qbar { top: calc(env(safe-area-inset-top, 0px) + 46p
 .tb-qbar.fold .tb-qfold::after { transform: translateY(-2px) rotate(45deg); }
 body.tac-ph .tb-qbar:not(.fold) ~ .tb-top { top: calc(env(safe-area-inset-top, 0px) + 44px); }
 /* Who may strike where next turn (the card's line); the danger toggle on a desk, the book's tools on a phone. */
-.tb-thr { display: flex; align-items: center; gap: 5px; margin: 6px 0 0; color: #f0a596; font-size: 12px; line-height: 1.3; }
+.tb-thr { display: flex; align-items: center; gap: 4px; margin: 6px 0 0; color: #f0a596; font-size: 12px; line-height: 1.3; }
 .tb-thr .ico-xs { width: 14px; height: 14px; margin: 0; flex: none; }
 .tb-acts .btn.on { box-shadow: 0 0 0 2px #d2473a inset; }
 .tb-bc.tool { border-color: var(--k-brass); }
@@ -901,10 +901,10 @@ body.tac-ph .tb-qbar:not(.fold) ~ .tb-top { top: calc(env(safe-area-inset-top, 0
 .tb-endrow .tb-endbtn.tb-endx { min-width: 0; } /* «Почему», «Повтор»: «Дальше»'s button, the secondary of the pair, as wide as its word */
 .tb-why-l { margin: 0 0 6px; font-size: 13px; line-height: 1.35; }
 .tb-why-turn { color: var(--gold); }
-.tb-whyk h4 { margin: 10px 0 4px; font-size: 13px; color: var(--fog); font-weight: 600; }
+.tb-whyk h4 { margin: 8px 0 4px; font-size: 13px; color: var(--fog); font-weight: 600; }
 .tb-why-t { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
-.tb-why-t th { text-align: right; font-weight: 400; color: var(--fog); font-size: 11px; padding: 0 4px 3px; }
-.tb-why-t td { text-align: right; padding: 3px 6px; border-top: 1px solid rgba(232, 196, 106, 0.12); white-space: nowrap; }
+.tb-why-t th { text-align: right; font-weight: 400; color: var(--fog); font-size: 11px; padding: 0 4px 4px; }
+.tb-why-t td { text-align: right; padding: 4px 6px; border-top: 1px solid rgba(232, 196, 106, 0.12); white-space: nowrap; }
 .tb-why-t td:first-child { text-align: left; display: flex; align-items: center; gap: 6px; white-space: normal; min-width: 0; }
 .tb-why-t td:first-child small { color: var(--fog); margin-left: auto; padding-left: 6px; }
 .tb-why-t tr.dead td { opacity: 0.6; }
@@ -915,8 +915,8 @@ body.tac-ph .tb-qbar:not(.fold) ~ .tb-top { top: calc(env(safe-area-inset-top, 0
 .tb-rpline { display: flex; align-items: center; gap: 8px; pointer-events: auto; -webkit-line-clamp: unset; }
 .tb-rpx { position: relative; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1px solid var(--brass-dim); background: #16110d; cursor: pointer; pointer-events: auto; }
 .tb-rpx .tb-pk-x { position: absolute; inset: 0; }
-.tb-mid .tb-rpx { width: auto; height: auto; padding: 4px 10px; border-radius: 6px; }
-.tb-notice { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%); z-index: 9000; max-width: min(520px, 90vw); padding: 6px 14px;
+.tb-mid .tb-rpx { width: auto; height: auto; padding: 4px 8px; border-radius: 6px; }
+.tb-notice { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%); z-index: 9000; max-width: min(520px, 90vw); padding: 6px 12px;
   border-radius: 6px; background: rgba(12, 10, 8, 0.95); border: 1px solid var(--brass-dim); color: var(--bone); font: 600 13px/1.3 var(--k-font-sans, sans-serif); pointer-events: none; }
 /* The deployment's and the replay's line take the order bar's place in the top band (the board keeps clear of it). */
 body.tac-ph .tb-top.tb-band .tb-tline { min-height: 28px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 12px; padding: 0 12px; pointer-events: auto; }
@@ -928,7 +928,7 @@ body.tac-ph .tb-top.tb-band .tb-tline { min-height: 28px; box-sizing: border-box
 .tb-endx2 .tb-pk-x { position: absolute; inset: 0; }
 /* «Повторы»: her last twenty, each a row — the result, the opponent, when and how long. */
 .tb-rps { display: flex; flex-direction: column; gap: 6px; }
-.tb-rps-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border: 1px solid var(--k-brass-dim, #6b5a3a); border-radius: 6px; background: linear-gradient(180deg, #241d16, #15110c);
+.tb-rps-row { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 8px; border: 1px solid var(--k-brass-dim, #6b5a3a); border-radius: 6px; background: linear-gradient(180deg, #241d16, #15110c);
   color: var(--k-bone, #e8dcc0); text-align: left; cursor: pointer; touch-action: manipulation; }
 .tb-rps-res { flex: none; min-width: 84px; font: 700 13px/1.2 var(--k-font-sans, sans-serif); }
 .tb-rps-res.won { color: #a8dca2; }
@@ -957,7 +957,7 @@ body.simple #tc-sail .tc-sail-g .g-svg { width: 20px; height: 20px; stroke-width
 body:not(.voyage) #hud-voyage { display: none; }
 @keyframes vy-in { from { opacity: 0; transform: translateX(50%) translateY(-4px); } to { opacity: 1; transform: translateX(50%); } }
 body.reduce-motion #hud-voyage { animation: none; }
-.toast.voyage { border-color: var(--gold, #e0b862); color: #f0d9a0; font-size: 10.5px; padding: 3px 8px; }
+.toast.voyage { border-color: var(--gold, #e0b862); color: #f0d9a0; font-size: 10.5px; padding: 4px 8px; }
 body.voyage #hud :is(#tc-stick, #tc-sail, #tc-fire, #tc-ammo, #tc-lock, #tc-special, #tc-abil, #tc-act, #tc-actrow, #tc-deck, #tc-cast, #tc-target, #hud-combat) {
   opacity: 0.38; filter: grayscale(0.7); transition: opacity var(--k-dur-3, 320ms); }
 body.voyage #hud-autosail .as-stop { display: none; }
@@ -1045,17 +1045,17 @@ body.simple.hud-more.more-open #hud-chat > .chat-toast { display: none; }
 body.simple:not(.sea-target):not(.sea-fight) #hud-stack > #hud-boss:not(:has(.balert)) { display: none !important; }
 body.simple.touch:not(.sea-target):not(.sea-fight) #hud-bottom > #hud-prompt { display: none; }
 body.simple #hud-stack > #hud-autosail { align-self: center !important; width: auto !important; max-width: min(320px, 100%) !important; box-sizing: border-box;
-  border-radius: 3px !important; padding: 2px 3px 2px 10px !important; background: rgba(11, 13, 16, 0.78); }
+  border-radius: 3px !important; padding: 2px 4px 2px 8px !important; background: rgba(11, 13, 16, 0.78); }
 /* (as wide as its words: no inline-size container — that sized it to nothing — so the narrow column's own rule, the
    destination's words go first) */
 body.simple #hud-stack > #hud-autosail { container-type: normal; border: 1px solid rgba(232, 196, 106, 0.55) !important; border-image: none !important; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); gap: 6px; }
 @media (max-width: 760px) { body.simple #hud-autosail .as-to { display: none; } }
 body.simple #hud-autosail .as-lbl { display: none; }
 body.simple #hud-autosail .as-d { flex: 0 1 auto; max-width: 200px; }
-body.simple #hud-autosail .as-stop { min-height: 24px; min-width: 0; padding: 2px 9px; border-radius: 3px; }
+body.simple #hud-autosail .as-stop { min-height: 24px; min-width: 0; padding: 2px 8px; border-radius: 3px; }
 /* the island's first step (owner, 2026-10-28): smaller on a phone, at the left — never over the sea's middle */
 @media (max-height: 520px) {
-  body.simple .hud-isle1 { max-width: min(280px, 29vw); gap: 4px; padding: 2px 3px 2px 5px; }
+  body.simple .hud-isle1 { max-width: min(280px, 29vw); gap: 4px; padding: 2px 4px 2px 4px; }
   body.simple .hud-isle1 .i1-m b { font-size: 11px; }
   body.simple .hud-isle1 .i1-m i { font-size: 10px; }
   body.simple .hud-isle1 .btn { min-height: 26px !important; padding: 2px 8px; font-size: 11px; }
@@ -1112,11 +1112,11 @@ body.simple.touch #tc-dashchip { top: calc(var(--stick) * 0.067 - 45.3px); right
 .ff-root { position: fixed; inset: 0; z-index: 88; display: flex; align-items: center; justify-content: center; padding: max(8px, var(--sa-t, 0px)) max(8px, var(--sa-r, 0px)) max(8px, var(--sa-b, 0px)) max(8px, var(--sa-l, 0px)); box-sizing: border-box; }
 .ff-root.hidden { display: none; }
 .ff-scrim { position: absolute; inset: 0; background: rgba(4, 6, 8, 0.55); }
-.ff-card { position: relative; display: flex; flex-direction: column; gap: 6px; width: min(520px, 100%); max-height: 100%; box-sizing: border-box; padding: 10px 12px 10px; background: linear-gradient(180deg, rgba(24, 22, 19, 0.98), rgba(12, 12, 13, 0.98)); border: 1px solid #b08d57; border-radius: 8px; box-shadow: 0 0 0 1px #000, 0 10px 32px rgba(0, 0, 0, 0.7); color: #e8dcc0; font: 400 13px/1.35 Inter, system-ui, sans-serif; }
+.ff-card { position: relative; display: flex; flex-direction: column; gap: 6px; width: min(520px, 100%); max-height: 100%; box-sizing: border-box; padding: 8px 12px 8px; background: linear-gradient(180deg, rgba(24, 22, 19, 0.98), rgba(12, 12, 13, 0.98)); border: 1px solid #b08d57; border-radius: 8px; box-shadow: 0 0 0 1px #000, 0 10px 32px rgba(0, 0, 0, 0.7); color: #e8dcc0; font: 400 13px/1.35 Inter, system-ui, sans-serif; }
 .ff-title { display: flex; align-items: center; gap: 6px; margin: 0; padding-right: 48px; font: 700 18px/1.2 'Cormorant Garamond', Georgia, serif; color: #f0d48e; }
 .ff-sub { margin: 0; padding-right: 40px; font-size: 12px; }
 .ff-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-.ff-chip { min-height: 30px; padding: 2px 10px; font-size: 12px; }
+.ff-chip { min-height: 30px; padding: 2px 8px; font-size: 12px; }
 .ff-list { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ff-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto auto; align-items: center; gap: 8px; min-height: 40px; padding: 4px 8px; border: 1px solid rgba(176, 141, 87, 0.45); border-radius: 5px; background: rgba(10, 10, 12, 0.7); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ff-row:hover, .ff-row:focus-visible { border-color: #e0b862; outline: none; background: rgba(40, 32, 20, 0.8); }
@@ -1126,7 +1126,7 @@ body.simple.touch #tc-dashchip { top: calc(var(--stick) * 0.067 - 45.3px); right
 .ff-d { color: #b6a888; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ff-go { padding: 2px 8px; border: 1px solid #b08d57; border-radius: 4px; color: #f0d48e; white-space: nowrap; font-size: 12px; }
 .ff-none { margin: 8px 0; }
-@media (max-height: 520px) { .ff-card { padding: 6px 10px; gap: 4px; } .ff-title { font-size: 16px; } .ff-sub { display: none; } .ff-row { min-height: 36px; } }
+@media (max-height: 520px) { .ff-card { padding: 6px 8px; gap: 4px; } .ff-title { font-size: 16px; } .ff-sub { display: none; } .ff-row { min-height: 36px; } }
 /* forum 45: «Найти врага» and «К острову» in the «⋯» tray only, their words under them as «Армия»'s */
 #tc-foe, #tc-gohome { display: none; }
 body.simple.hud-more.more-open #hud #touch > :is(#tc-foe, #tc-gohome).more-fold { display: block; min-width: 0; min-height: 0; padding: 0; pointer-events: auto; }
@@ -1136,25 +1136,25 @@ body.simple #hud #touch > :is(#tc-foe, #tc-gohome) .k-btn-ico { inset: 19.8% 22%
 /* The work at a spot's countdown (owner, 2026-11-02, client/src/ui/spotclock.ts): one pill at the head of the top stack —
    its icon in a ring of the time gone, what is done and its phase, the time left, «Прервать»; a thin bar under it. */
 #hud-stack > #hud-spot { order: -4; }
-#hud-spot { position: relative; display: flex; align-items: center; gap: 7px; padding: 3px 3px 5px 4px !important; font: 11.5px/1.2 var(--sans); color: var(--bone);
+#hud-spot { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 4px !important; font: 11.5px/1.2 var(--sans); color: var(--bone);
   border-color: rgba(232, 196, 106, 0.6); --sp-p: 0; }
 #hud-spot.hidden { display: none; }
 #hud-spot .sp-ring { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
   background: conic-gradient(#e8c46a calc(var(--sp-p) * 1%), rgba(232, 196, 106, 0.18) 0); }
 #hud-spot .sp-ring > * { width: 20px; height: 20px; border-radius: 50%; background-color: rgba(11, 13, 16, 0.92); object-fit: contain; }
-#hud-spot .sp-t { flex: 0 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 5px; white-space: nowrap; overflow: hidden; }
+#hud-spot .sp-t { flex: 0 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 4px; white-space: nowrap; overflow: hidden; }
 #hud-spot .sp-k { color: var(--gold); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 #hud-spot .sp-ph { font-style: normal; color: var(--fog); overflow: hidden; text-overflow: ellipsis; }
 #hud-spot .sp-ph::before { content: '· '; }
 #hud-spot .sp-c { flex: none; min-width: 34px; text-align: right; font: 700 14px/1 var(--sans); color: var(--bone); font-variant-numeric: tabular-nums; }
-#hud-spot .sp-stop { flex: none; min-height: 26px; padding: 2px 9px; background: rgba(120, 32, 26, 0.55); border: 1px solid #b0302a; border-radius: 3px; color: var(--bone);
+#hud-spot .sp-stop { flex: none; min-height: 26px; padding: 2px 8px; background: rgba(120, 32, 26, 0.55); border: 1px solid #b0302a; border-radius: 3px; color: var(--bone);
   font: 600 10.5px/1 var(--sans); text-transform: uppercase; letter-spacing: 0.05em; cursor: pointer; }
 #hud-spot .sp-stop:hover, #hud-spot .sp-stop:focus-visible { background: rgba(176, 48, 42, 0.7); }
 #hud-spot .sp-bar { position: absolute; left: 4px; right: 4px; bottom: 2px; height: 2px; background: rgba(232, 196, 106, 0.18); border-radius: 1px; overflow: hidden; }
 #hud-spot .sp-bar > i { display: block; height: 100%; width: calc(var(--sp-p) * 1%); background: linear-gradient(90deg, #b88a3a, #e8c46a); }
 body.simple #hud-stack > #hud-spot { align-self: center !important; width: auto !important; max-width: min(420px, 100%) !important; box-sizing: border-box;
   border: 1px solid rgba(232, 196, 106, 0.55) !important; border-image: none !important; border-radius: 3px !important; background: rgba(11, 13, 16, 0.8); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55); }
-@media (max-height: 520px) { #hud-spot .sp-stop { min-height: 24px; padding: 2px 7px; } }
+@media (max-height: 520px) { #hud-spot .sp-stop { min-height: 24px; padding: 2px 8px; } }
 body.simple:has(:is(#advcard, #encounter, #surrender, #lairchest):not(.hidden)) #hud #hud-stack > #hud-spot:not(.hidden) { visibility: visible !important; }
 
 /* ---- VK 4.2.4 (2026-11-05): the sea school — the captain's plate and the chart wait for their lessons (the simple HUD

@@ -2,19 +2,19 @@
    the five great rewards, the hull of the 100th tier and the Super Pass's frame, the prices. The site's tokens
    (site.css): the night sea's dark blue, brass gold, ice. */
 
-.pp-how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
-.pp-how .panel, .pp-tracks .panel { padding: 26px 28px; }
+.pp-how { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.pp-how .panel, .pp-tracks .panel { padding: 28px 28px; }
 .pp-how h3, .pp-tracks h3 { margin-bottom: 12px; }
-.pp-src { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
-.pp-src li { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.3; }
+.pp-src { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; }
+.pp-src li { display: flex; align-items: center; gap: 12px; font-size: 15px; line-height: 1.3; }
 .pp-src img { width: 30px; height: 30px; object-fit: contain; flex: none; }
 .pp-ch { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .pp-ch li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); font-size: 14px; line-height: 1.3; }
 .pp-ch b { color: var(--gold1); white-space: nowrap; }
 
-.pp-tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.pp-tracks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .pp-tracks .prem { border-color: rgba(245, 196, 81, 0.35); box-shadow: 0 0 40px rgba(245, 196, 81, 0.08); }
-.pp-rws, .pp-mile ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pp-rws, .pp-mile ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .pp-rws { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
 .pp-rw { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .pp-rw img { width: 44px; height: 44px; object-fit: contain; flex: none; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6)); }
@@ -24,13 +24,13 @@
 .pp-rw.big b { color: #ffe2a0; }
 
 .pp-miles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-.pp-mile { padding: 18px 16px; border-color: rgba(245, 196, 81, 0.3); }
+.pp-mile { padding: 20px 16px; border-color: rgba(245, 196, 81, 0.3); }
 .pp-mile.top { border-color: rgba(245, 196, 81, 0.6); box-shadow: 0 0 40px rgba(245, 196, 81, 0.16); }
-.pp-mile-t { display: flex; align-items: baseline; gap: 8px; margin: 0 0 14px; font: 600 13px/1 var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--ice); }
+.pp-mile-t { display: flex; align-items: baseline; gap: 8px; margin: 0 0 16px; font: 600 13px/1 var(--sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--ice); }
 .pp-mile-t span { font: 700 40px/1 var(--display); letter-spacing: 0; background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .pp-mile .pp-rw img { width: 52px; height: 52px; }
 
-.pp-show { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 22px; }
+.pp-show { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 24px; }
 .pp-show figure { position: relative; margin: 0; overflow: hidden; padding: 28px; display: flex; flex-direction: column; justify-content: flex-end; min-height: 380px; }
 .pp-deck { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.32; }
 .pp-ship::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 9, 15, 0.1), rgba(7, 9, 15, 0.92) 78%); pointer-events: none; }
@@ -44,17 +44,17 @@
 .pp-frame .pav { --pav: 180px; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7)); }
 .pp-frame .kicker { justify-content: center; color: #9ff0e2; }
 
-.pp-prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-items: stretch; }
+.pp-prices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
 .pp-price { position: relative; display: flex; flex-direction: column; padding: 28px; border-color: rgba(245, 196, 81, 0.3); }
 .pp-price.best { border-color: rgba(127, 227, 212, 0.55); box-shadow: 0 0 44px rgba(127, 227, 212, 0.12); }
 .pp-tag { position: absolute; top: -12px; left: 28px; padding: 4px 12px; border-radius: 999px; font: 700 11px/1.4 var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: #04211f; background: #7fe3d4; }
-.pp-rub { margin: 14px 0 2px; font-size: 20px; color: #efe4c8; }
+.pp-rub { margin: 16px 0 2px; font-size: 20px; color: #efe4c8; }
 .pp-rub b { font: 700 48px/1 var(--display); background: var(--gold); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.pp-alt { font-size: 13px; margin: 0 0 14px; }
+.pp-alt { font-size: 13px; margin: 0 0 16px; }
 .pp-price ul { margin: 0 0 20px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.35; }
-.pp-buy { margin-top: auto; display: flex; flex-wrap: wrap; gap: 10px; }
+.pp-buy { margin-top: auto; display: flex; flex-wrap: wrap; gap: 12px; }
 .pp-buy a { flex: none; white-space: nowrap; }
-.pp-legal { max-width: 860px; margin: 26px auto 0; font-size: 14px; }
+.pp-legal { max-width: 860px; margin: 28px auto 0; font-size: 14px; }
 
 @media (max-width: 1100px) {
   .pp-miles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
