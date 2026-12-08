@@ -65,7 +65,7 @@ ${item(`u/${u.id}`, 'captains', t('profile'))}${item('n', 'bell', t('notificatio
       }
     });
     box.querySelector('.f-um-out')!.addEventListener('click', () => {
-      try { localStorage.removeItem('gravetide.token'); } catch { /* no storage */ }
+      try { localStorage.removeItem('gravetide.token'); localStorage.removeItem('gravetide3d.token'); } catch { /* no storage */ }
       lastToken = token();
       toast(t('signed_out'));
       void loadMe().then(() => { userCorner(); void route(); });
@@ -209,7 +209,7 @@ addEventListener('popstate', () => void route());
 // signed in in the game's tab: the forum knows it at once
 let lastToken = token();
 addEventListener('storage', (ev) => {
-  if (ev.key !== 'gravetide.token' || token() === lastToken) return;
+  if ((ev.key !== 'gravetide.token' && ev.key !== 'gravetide3d.token') || token() === lastToken) return;
   lastToken = token();
   void loadMe().then(() => {
     userCorner();
@@ -217,6 +217,39 @@ addEventListener('storage', (ev) => {
   });
 });
 document.addEventListener('forum:me', userCorner);
+// forum post 201 (Эдуард: «хотел без захода в игру черкануть про замеченную ошибку»): signed in by the captain's e-mail
+// and password right here — the classic game's account first, then the 3D game's (its own server: /api/g3d/auth/)
+document.addEventListener('submit', (ev) => {
+  const f = ev.target as HTMLFormElement;
+  if (!f.classList?.contains('f-login-form')) return;
+  ev.preventDefault();
+  const email = (f.elements.namedItem('email') as HTMLInputElement).value.trim();
+  const password = (f.elements.namedItem('password') as HTMLInputElement).value;
+  const btn = f.querySelector('button')!;
+  if (!email || !password) return;
+  btn.disabled = true;
+  const tryAt = async (url: string): Promise<string | null> => {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
+      const d = (await r.json().catch(() => null)) as { token?: string } | null;
+      return r.ok && d?.token ? d.token : null;
+    } catch {
+      return null;
+    }
+  };
+  void (async () => {
+    let key = 'gravetide.token';
+    let tok = await tryAt('/auth/login');
+    if (!tok) { key = 'gravetide3d.token'; tok = await tryAt('/api/g3d/auth/login'); }
+    btn.disabled = false;
+    if (!tok) { toast(t('login_bad'), 'err'); return; }
+    try { localStorage.setItem(key, tok); } catch { toast(t('login_bad'), 'err'); return; }
+    lastToken = token();
+    await loadMe();
+    userCorner();
+    void route();
+  })();
+});
 // the unread counts every minute while the page is open
 setInterval(() => {
   if (document.visibilityState === 'visible' && state.me.user) void loadMe().then(userCorner);

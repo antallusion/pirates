@@ -242,7 +242,7 @@ test('HTTP: the bearer token is the member, JSON errors by code, uploads served 
 
 test('the page’s words: English and Russian key for key, the Russian without Latin but the names', () => {
   assert.deepEqual(Object.keys(FORUM_RU).sort(), Object.keys(FORUM_EN).sort());
-  const NAMES = /GRAVETIDE|Telegram|Ctrl|Enter|YouTube|MP4|PNG|JPG|WebP/g;
+  const NAMES = /GRAVETIDE|Telegram|Ctrl|Enter|YouTube|MP4|PNG|JPG|WebP|3D/g;
   for (const [k, v] of Object.entries(FORUM_RU)) {
     assert.ok(v.trim().length > 0, k);
     assert.doesNotMatch(v.replace(NAMES, '').replace(/\{\w+\}/g, ''), /[A-Za-z]/, `${k}: ${v}`);

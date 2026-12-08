@@ -70,7 +70,8 @@ export class ApiError extends Error {
 
 export const token = (): string | null => {
   try {
-    return localStorage.getItem('gravetide.token');
+    // (forum post 201: a captain of the 3D game is signed in by its token too — server/src/forum/g3dauth.ts)
+    return localStorage.getItem('gravetide.token') ?? localStorage.getItem('gravetide3d.token');
   } catch {
     return null;
   }

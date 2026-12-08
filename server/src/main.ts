@@ -46,6 +46,7 @@ import { postOfficial } from './forum/posts28.ts';
 import { setPvpNews } from './game/pvprank.ts';
 import { setRenameHook } from './game/names.ts'; // forum post 66
 import { forumRoutes } from './http/forum-routes.ts';
+import { g3dAuth } from './forum/g3dauth.ts';
 import { SiteRating } from './game/siterating.ts';
 import { SiteProfile } from './game/siteprofile.ts';
 import { WebShop } from './game/webshop.ts';
@@ -110,7 +111,10 @@ const forum = new ForumService({
   link: gameLink(game, db, (): SiteRating => rating), admins: ids(process.env.FORUM_ADMINS), mods: ids(process.env.FORUM_MODS),
   uploadsDir: forumDir ? resolve(forumDir, 'forum-uploads') : null, avatars: portraits,
 });
-const handleForum = forumRoutes(forum, auth);
+// forum post 201: the 3D game's captains sign in with their own token (server/src/forum/g3dauth.ts; G3D_DB_PATH)
+const g3d = g3dAuth(process.env.G3D_DB_PATH, (id) => db.accountById(id)?.name ?? null);
+if (g3d) console.log(`[${GAME_NAME}] forum: the 3D game's captains from ${process.env.G3D_DB_PATH}`);
+const handleForum = forumRoutes(forum, { resume: (t) => auth.resume(t) ?? g3d?.resume(t) ?? null });
 // The PvP season's results in the forum's News (owner, 2026-10-30; server/src/game/pvprank.ts).
 setPvpNews((title, body) => void postOfficial(forum.store, 'news', title, body, Date.now()));
 // A captain's new name (forum post 66, server/src/game/names.ts): her forum nickname follows at once.

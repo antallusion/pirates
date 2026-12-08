@@ -207,7 +207,8 @@ export const empty = (text: string, icon = 'spyglass'): string =>
 
 export function loginCta(): string {
   const back = encodeURIComponent(location.pathname + location.search);
-  return `<div class="f-login panel reveal"><img class="f-login-ico" src="${K('ui/seal')}" alt="" width="72" height="78" loading="lazy" decoding="async"><div><h3>${esc(t('login_title'))}</h3><p>${tx(t('login_text'))}</p></div><a class="btn-gold" href="/?forum=${back}" target="_blank" rel="opener nofollow">${esc(t('login_btn'))}</a></div>`;
+  return `<div class="f-login panel reveal"><img class="f-login-ico" src="${K('ui/seal')}" alt="" width="72" height="78" loading="lazy" decoding="async"><div><h3>${esc(t('login_title'))}</h3><p>${tx(t('login_text'))}</p></div><a class="btn-gold" href="/?forum=${back}" target="_blank" rel="opener nofollow">${esc(t('login_btn'))}</a>
+<form class="f-login-form"><span class="f-login-or">${esc(t('login_mail'))}</span><input name="email" type="email" autocomplete="email" required placeholder="${esc(t('login_email'))}" aria-label="${esc(t('login_email'))}"><input name="password" type="password" autocomplete="current-password" required minlength="1" placeholder="${esc(t('login_pass'))}" aria-label="${esc(t('login_pass'))}"><button class="btn-oak" type="submit">${esc(t('login_go'))}</button></form></div>`;
 }
 
 export const crumbs = (items: [string, string | null][]): string =>

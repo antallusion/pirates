@@ -521,3 +521,13 @@ a.f-gm-i:hover, .f-member:hover { border-color: rgba(245, 196, 81, 0.28); transf
 /* «Сейчас в игре» on a profile (owner, 2026-10-30: the game's presence, not the forum's) */
 .f-prof-on { display: inline-flex; align-items: center; gap: 6px; color: #8fe0a9; }
 .f-prof-on .f-dot { position: static; flex: none; }
+/* forum post 201: sign in by the captain's e-mail right on the forum (client/src/forum/main.ts) */
+.f-login-form { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end; }
+.f-login-form .f-login-or { flex: 1 1 100%; color: #c4bdae; font-size: 14px; text-align: right; }
+.f-login-form input { flex: 1 1 180px; min-width: 0; max-width: 260px; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid rgba(245, 196, 81, 0.25); background: rgba(7, 9, 15, 0.6); color: #efe6d2; font: inherit; }
+.f-login-form button { height: 40px; }
+@media (max-width: 720px) {
+  .f-login-form { justify-content: stretch; }
+  .f-login-form .f-login-or { text-align: center; }
+  .f-login-form input, .f-login-form button { flex: 1 1 100%; max-width: none; }
+}
