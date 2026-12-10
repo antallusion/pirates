@@ -727,7 +727,9 @@ ${this.publicUrl}/telemetry/admin`);
   forwardFor(u: TgUpdate): string | null {
     if (!this.forward.size) return null;
     const payload = u.pre_checkout_query?.invoice_payload ?? u.message?.successful_payment?.invoice_payload ?? u.message?.refunded_payment?.invoice_payload;
-    const tag = payloadTag(payload);
+    // (and the 3D game's «Войти через Телеграм» of the website's account page: its nonce carries its tag — owner,
+    // 2026-12-11; gravetide-nd telegram.ts start)
+    const tag = payloadTag(payload) ?? loginTag(u);
     return tag ? (this.forward.get(tag) ?? null) : null;
   }
 
@@ -926,6 +928,16 @@ const PAY_TAG = /^[a-z][a-z0-9]{0,7}$/;
 export function payloadTag(payload: unknown): string | null {
   const m = /^([a-z][a-z0-9]{0,7}):\d/.exec(String(payload ?? ''));
   return m ? m[1] : null;
+}
+
+/** The tag of another server's «Войти через Телеграм» (its nonce `<tag>-…`): the bot's `/start login_<tag>-…` and the
+ *  code picked, `tgc:<tag>-…:<code>` — or null. */
+export function loginTag(u: TgUpdate): string | null {
+  const text = u.message?.text;
+  const m = typeof text === 'string' ? /^\/start(?:@\w+)?\s+login_([a-z][a-z0-9]{0,7})-[\w-]{16,40}\s*$/i.exec(text.trim()) : null;
+  if (m) return m[1];
+  const c = /^tgc:([a-z][a-z0-9]{0,7})-[\w-]{16,40}:\d{3}$/.exec(String(u.callback_query?.data ?? ''));
+  return c ? c[1] : null;
 }
 
 /** TG_FORWARD: `g3d=http://127.0.0.1:58541,…` → { g3d: 'http://127.0.0.1:58541' } (bad pairs left out). */

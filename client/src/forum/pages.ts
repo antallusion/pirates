@@ -4,7 +4,7 @@ import { api, BASE, count, errText, esc, fmtNum, fullDate, href, ico, K, LANG, l
 import { mountEditor } from './editor.ts';
 import type { Editor } from './editor.ts';
 import {
-  avatar, badges, charLine, crumbs, empty, faceSpan, freshAside, guildTag, loginCta, medalName, medals, memberCard, nick, pager, postCard,
+  accountHref, avatar, badges, charLine, crumbs, empty, faceSpan, freshAside, guildTag, loginCta, medalName, medals, memberCard, nick, pager, postCard,
   rankBadge, rankLine, rankName, roleBadge, sectionRow, tint, topicHref, topicRow, userHref, when,
 } from './parts.ts';
 
@@ -55,7 +55,7 @@ function searchBar(q = '', where = 'posts'): string {
 
 export async function home(c: Ctx): Promise<void> {
   const d = await api('home');
-  hero({ kicker: t('home_kicker'), kickerIcon: 'forum', title: t('home_title'), lead: t('home_lead'), mini: false, cta: `${newTopicBtn()}${state.me.user ? '' : `<a class="btn-gold" href="/play" target="_blank" rel="opener" data-login>${esc(t('login_btn'))}</a>`}`, doc: t('home_title') });
+  hero({ kicker: t('home_kicker'), kickerIcon: 'forum', title: t('home_title'), lead: t('home_lead'), mini: false, cta: `${newTopicBtn()}${state.me.user ? '' : `<a class="btn-gold" href="${accountHref()}" rel="nofollow" data-login>${esc(t('login_btn'))}</a>`}`, doc: t('home_title') });
   const s = d.stats;
   const tiles = ([['topics', 'st_topics', 'scroll', s.topics], ['posts', 'st_posts', 'quote', s.posts], ['members', 'st_members', 'captains', s.members], ['today', 'st_today', 'hourglass', s.today], ['online', 'st_online', 'spyglass', s.online]] as const)
     .map(([k, label, icon, n]) => `<a class="f-tile" href="${href(`l/${k}`)}"><img src="${K(`ico/${icon}`)}" alt="" width="40" height="40"><b>${fmtNum(n)}</b><span>${esc(t(label))}</span></a>`).join('');

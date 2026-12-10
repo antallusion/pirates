@@ -218,7 +218,8 @@ addEventListener('storage', (ev) => {
 });
 document.addEventListener('forum:me', userCorner);
 // forum post 201 (Эдуард: «хотел без захода в игру черкануть про замеченную ошибку»): signed in by the captain's e-mail
-// and password right here — the classic game's account first, then the 3D game's (its own server: /api/g3d/auth/)
+// and password right here — the 3D game's account first (owner, 2026-12-11: «пушим 3d везде»; its server takes a classic
+// captain's login too and brings her over: gravetide-nd legacy.ts legacyLogin), then the classic game's
 document.addEventListener('submit', (ev) => {
   const f = ev.target as HTMLFormElement;
   if (!f.classList?.contains('f-login-form')) return;
@@ -238,9 +239,9 @@ document.addEventListener('submit', (ev) => {
     }
   };
   void (async () => {
-    let key = 'gravetide.token';
-    let tok = await tryAt('/auth/login');
-    if (!tok) { key = 'gravetide3d.token'; tok = await tryAt('/api/g3d/auth/login'); }
+    let key = 'gravetide3d.token';
+    let tok = await tryAt('/api/g3d/auth/login');
+    if (!tok) { key = 'gravetide.token'; tok = await tryAt('/auth/login'); }
     btn.disabled = false;
     if (!tok) { toast(t('login_bad'), 'err'); return; }
     try { localStorage.setItem(key, tok); } catch { toast(t('login_bad'), 'err'); return; }
