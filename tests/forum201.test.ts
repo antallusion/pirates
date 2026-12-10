@@ -35,3 +35,24 @@ test('forum 201: an unknown or malformed token is nobody', () => {
   assert.equal(a.resume('short'), null);
   assert.equal(a.resume(undefined as unknown as string), null);
 });
+
+test('forum 212: the 3D game’s captains aboard count on the forum — the dot, the list, the number, no one twice', async () => {
+  const { withG3d } = await import('../server/src/forum/g3dauth.ts');
+  const { NO_GAME } = await import('../server/src/forum/service.ts');
+  const classic = { ...NO_GAME, online: (id: number) => id === 5, onlineIds: () => [5, 161], inGame: () => 2, accountName: (id: number) => (id === 5 ? 'Пять' : null) };
+  const on = { ids: () => [161, G3D_ID_BASE + 9], has: (id: number) => id === 161 || id === G3D_ID_BASE + 9, name: (id: number) => (id === G3D_ID_BASE + 9 ? 'Новичок' : null) };
+  const l = withG3d(classic, on);
+  assert.equal(l.inGame(), 3);
+  assert.deepEqual(l.onlineIds!().sort(), [5, 161, G3D_ID_BASE + 9].sort());
+  assert.equal(l.online(G3D_ID_BASE + 9), true);
+  assert.equal(l.online(7), false);
+  assert.equal(l.accountName(G3D_ID_BASE + 9), 'Новичок');
+  assert.equal(withG3d(classic, null), classic);
+});
+
+test('forum 212: a 3D account read as a forum member', () => {
+  const a = fromDb(g3dDb(), (id) => (id === 161 ? 'Эдуард' : null));
+  assert.deepEqual(a.member(7), { id: 161, name: 'Эдуард' });
+  assert.deepEqual(a.member(9), { id: G3D_ID_BASE + 9, name: 'Новичок' });
+  assert.equal(a.member(404), null);
+});
