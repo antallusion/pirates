@@ -58,6 +58,8 @@ p { margin: 0 0 1em; }
 .btn-oak { color: #f0e2c0; text-shadow: 0 1px 2px #000; border-width: 0 22px; border-image: url(/site/img/ui/btn_oak.webp) 0 56 fill / 0 22px stretch; }
 .btn-oak:hover { color: #fff3d6; filter: brightness(1.18) drop-shadow(0 0 10px rgba(140, 195, 232, 0.25)); transform: translateY(-1px); }
 .btn-gold.sm, .btn-oak.sm { min-height: 40px; padding: 0 20px; font-size: 13px; }
+/* the brass plate's scrolled ends reach in further than the oak's: its short words kept clear of them */
+.btn-gold.sm { padding: 0 26px; }
 .btn-gold.lg, .btn-oak.lg { min-height: 62px; padding: 0 44px; font-size: 17px; border-width: 0 30px; border-image-width: 0 30px; }
 /* «Play with VK» (owner, 2026-10-25: «логотип вк вверху переделать в стиле игры»): VK's mark alone in one colour — the
    plate's dark ink on the brass buttons; in the header a round brass-ringed button, Telegram's twin */
@@ -98,6 +100,8 @@ p { margin: 0 0 1em; }
 @media (hover: hover) and (pointer: fine) { .hdr-dd:hover .hdr-dd-menu { opacity: 1; visibility: visible; transform: translate(-50%, 0); } .hdr-dd:hover .hdr-caret { transform: rotate(180deg); } }
 .hdr-dd-menu a { padding: 12px 16px; }
 .hdr-end { flex: none; display: flex; align-items: center; gap: 8px; }
+/* the account's two states (owner, 2026-12-11): the head's script marks a signed-in page (html.acct-in) before it paints */
+html:not(.acct-in) .acct-in, html.acct-in .acct-out { display: none !important; }
 /* the round buttons: a dark well in a brass ring, the glyph ivory-brass; a hover lights the ring */
 .hdr-lang, .hdr-soc, .hdr-burger {
   flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; color: #e6d3a3; cursor: pointer;
@@ -383,7 +387,9 @@ p { margin: 0 0 1em; }
   .hero-cta .btn-gold.lg { padding: 0 12px; letter-spacing: 0.08em; }
   .cta-in { padding: 28px 16px; }
   .cta-in .hero-cta { width: 100%; }
-  .hdr-end .btn-gold, .hdr-end .hdr-old { display: none; }
+  /* one plate on a phone's bar: «Войти» signed out, «Играть» signed in (the rest in the drawer) */
+  .hdr-end .hdr-play, .hdr-end .hdr-acct.acct-in { display: none; }
+  html.acct-in .hdr-end .hdr-play.acct-in { display: inline-flex; }
   .cgrid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .strip { grid-auto-columns: 46%; }
   .ccard-name { font-size: 17px; }
@@ -474,6 +480,10 @@ img[src*="/site/img/ico/"], img[src*="/site/img/rank/"], img[src*="/site/img/med
 .ftr p.ftr-req { font-size: 12.5px; line-height: 1.6; color: #6f7888; max-width: 640px; }
 .ftr p.ftr-req a { color: var(--muted); }
 .ftr p.ftr-req a:hover { color: var(--ice); }
+/* the classic game, kept at the foot of the page for its captains («классику можно там где-то внизу показывать») */
+.ftr p.ftr-classic { margin: 0; font-size: 13px; }
+.ftr p.ftr-classic a { color: var(--muted); border-bottom: 1px dotted rgba(143, 153, 168, 0.5); }
+.ftr p.ftr-classic a:hover { color: var(--ice); }
 /* seven links in the pill (the rating and the shop joined, 2026-10-20): tighter before links leave for the drawer */
 @media (max-width: 1240px) and (min-width: 901px) {
   .hdr-pill { gap: 12px; padding-left: 16px; }

@@ -205,9 +205,11 @@ ${body}
 export const empty = (text: string, icon = 'spyglass'): string =>
   `<div class="f-empty reveal"><img src="${K(`ico/${icon}`)}" alt="" width="72" height="72" loading="lazy" decoding="async"><p>${tx(text)}</p></div>`;
 
+/** The website's account page (owner, 2026-12-11: «регистрация и личный кабинет игрока»), back here once signed in. */
+export const accountHref = (): string => `${LANG === 'en' ? '/site/en/account/' : '/site/account/'}?back=${encodeURIComponent(location.pathname + location.search)}`;
+
 export function loginCta(): string {
-  const back = encodeURIComponent(location.pathname + location.search);
-  return `<div class="f-login panel reveal"><img class="f-login-ico" src="${K('ui/seal')}" alt="" width="72" height="78" loading="lazy" decoding="async"><div><h3>${esc(t('login_title'))}</h3><p>${tx(t('login_text'))}</p></div><a class="btn-gold" href="/?forum=${back}" target="_blank" rel="opener nofollow">${esc(t('login_btn'))}</a>
+  return `<div class="f-login panel reveal"><img class="f-login-ico" src="${K('ui/seal')}" alt="" width="72" height="78" loading="lazy" decoding="async"><div><h3>${esc(t('login_title'))}</h3><p>${tx(t('login_text'))}</p></div><a class="btn-gold" href="${accountHref()}" rel="nofollow">${esc(t('login_btn'))}</a>
 <form class="f-login-form"><span class="f-login-or">${esc(t('login_mail'))}</span><input name="email" type="email" autocomplete="email" required placeholder="${esc(t('login_email'))}" aria-label="${esc(t('login_email'))}"><input name="password" type="password" autocomplete="current-password" required minlength="1" placeholder="${esc(t('login_pass'))}" aria-label="${esc(t('login_pass'))}"><button class="btn-oak" type="submit">${esc(t('login_go'))}</button></form></div>`;
 }
 

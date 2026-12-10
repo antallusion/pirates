@@ -137,8 +137,11 @@ const specialNote = (s: string): Tr => [(ARMY_EN as Record<string, string>)[`spd
 
 const UI: Record<string, Tr> = {
   home: ['Home', 'Главная'], creatures: ['Bestiary', 'Бестиарий'], captains: ['Captains', 'Капитаны'], ships: ['Fleet', 'Флот'],
-  forum: ['Forum', 'Форум'], play: ['Play', 'Играть'], play3d: ['Play 3D', 'Играть в 3D'], playOld: ['Classic', 'Классика'], playFree: ['Play free', 'Играть бесплатно'], tg: ['Play in Telegram', 'Играть в Telegram'],
+  forum: ['Forum', 'Форум'], play: ['Play', 'Играть'], playFree: ['Play free', 'Играть бесплатно'], tg: ['Play in Telegram', 'Играть в Telegram'],
   vk: ['Play with VK', 'Играть через VK'],
+  // the account (owner, 2026-12-11: «вместо играть в 3d или классика должна быть регистрация и личный кабинет игрока»)
+  login: ['Sign in', 'Войти'], signup: ['Sign up', 'Регистрация'], cabinet: ['Account', 'Кабинет'], start: ['Start playing', 'Начать играть'],
+  classic: ['The classic version (2D)', 'Классическая версия (2D)'],
   all: ['All', 'Все'], search: ['Search by name…', 'Поиск по имени…'], tier: ['Tier', 'Уровень'],
   atk: ['Attack', 'Атака'], def: ['Defence', 'Защита'], dmg: ['Damage', 'Урон'], hp: ['Health', 'Здоровье'], speed: ['Speed', 'Скорость'],
   init: ['Initiative', 'Инициатива'], shots: ['Shots', 'Выстрелы'], cost: ['Cost', 'Цена'], abilities: ['Abilities', 'Способности'],
@@ -152,14 +155,28 @@ const UI: Record<string, Tr> = {
 const u = (k: string, lang: Lang) => L(lang, UI[k]);
 const root = (lang: Lang) => (lang === 'ru' ? '/site/' : '/site/en/');
 
-/** «Play with VK» (owner, 2026-10-25: «сделай кнопку играть через вк на сайте в дизайне других кнопок»): VK ID's web
- *  login opens the game signed in; inside VK's own webview site.js swaps the address for the Mini App (data-vk). */
-const VK_START = '/auth/vkid/start';
+/** The account page (owner, 2026-12-11: «регистрация и личный кабинет игрока, через который он уже попадает в игру …
+ *  пушим 3d везде, классику можно там где-то внизу показывать»): signing in or up there, then into the 3D game. */
+const acct = (lang: Lang) => `${root(lang)}account/`;
+/** Into the 3D game (nginx: the version's cookie, then /play), the page's sign-in already there (gravetide3d.token). */
+const PLAY_3D = '/__version/new';
+/** The classic game, kept for its captains at the foot of every page. */
+const PLAY_OLD = '/__version/old';
+/** The pair of links for each state: signed out (`acct-out`) or in (`acct-in`, the head's script marks the page). */
+const acctLinks = (lang: Lang, cls: string, oakFirst = false): string => {
+  const out = [`<a class="btn-gold ${cls} acct-out" href="${acct(lang)}?reg&amp;play">${u('start', lang)}</a>`, `<a class="btn-oak ${cls} acct-out" href="${acct(lang)}">${u('login', lang)}</a>`];
+  const inn = [`<a class="btn-gold ${cls} acct-in" href="${PLAY_3D}">${u('play', lang)}</a>`, `<a class="btn-oak ${cls} acct-in" href="${acct(lang)}">${u('cabinet', lang)}</a>`];
+  return (oakFirst ? [out[1], out[0], inn[1], inn[0]] : [...out, ...inn]).join('');
+};
+/** «Play with VK» (owner, 2026-10-25: «сделай кнопку играть через вк на сайте в дизайне других кнопок»): VK ID's sign-in
+ *  into the 3D game on the account page (2026-12-11), then the game; inside VK's own webview site.js swaps the address
+ *  for the Mini App (data-vk). */
+const vkStart = (lang: Lang) => `${acct(lang)}?via=vk&amp;play`;
 /** VK's mark alone, one colour (currentColor): ivory-brass in the header's round button like Telegram's glyph, the
  *  plate's dark ink on the brass buttons (owner, 2026-10-25: «логотип вк вверху переделать в стиле игры»). */
 const VK_MARK = '<svg class="vk-mark" viewBox="3.4 3.4 17.2 17.2" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M19.376 17.123h-1.744c-.66 0-.864-.525-2.05-1.727-1.033-1-1.49-1.135-1.744-1.135-.356 0-.458.102-.458.593v1.575c0 .424-.135.678-1.253.678-1.846 0-3.896-1.118-5.335-3.202C4.624 10.857 4.03 8.57 4.03 8.096c0-.254.102-.491.593-.491h1.744c.44 0 .61.203.78.677.863 2.49 2.303 4.675 2.896 4.675.22 0 .322-.102.322-.66V9.721c-.068-1.186-.695-1.287-.695-1.71 0-.204.17-.407.44-.407h2.744c.373 0 .508.203.508.643v3.473c0 .372.17.508.271.508.22 0 .407-.136.813-.542 1.254-1.406 2.151-3.574 2.151-3.574.119-.254.322-.491.763-.491h1.744c.525 0 .644.27.525.643-.22 1.017-2.354 4.031-2.354 4.031-.186.305-.254.44 0 .78.186.254.796.779 1.203 1.253.745.847 1.32 1.558 1.473 2.05.17.49-.085.744-.576.744z"/></svg>';
 /** The brass «Play with VK» plate; `cls` the size (sm, lg) and any placement class. */
-const vkBtn = (lang: Lang, cls = '') => `<a class="btn-gold${cls ? ` ${cls}` : ''}" href="${VK_START}" data-vk>${VK_MARK}<span>${u('vk', lang)}</span></a>`;
+const vkBtn = (lang: Lang, cls = '') => `<a class="btn-gold${cls ? ` ${cls}` : ''}" href="${vkStart(lang)}" data-vk>${VK_MARK}<span>${u('vk', lang)}</span></a>`;
 
 interface Hero { img: string; imgM?: string; kicker: string; title: string; lead?: string; cta?: boolean; tall?: boolean; mini?: boolean; film?: boolean }
 
@@ -198,11 +215,11 @@ function header(lang: Lang, active: string, path: string): string {
 <nav class="hdr-nav" id="nav" aria-label="${lang === 'ru' ? 'Разделы' : 'Sections'}">${barItems.join('')}</nav>
 <div class="hdr-end"><a class="hdr-lang" href="${other}" hreflang="${lang === 'ru' ? 'en' : 'ru'}">${lang === 'ru' ? 'EN' : 'RU'}</a>
 <a class="hdr-soc" href="https://t.me/gravetide_bot" target="_blank" rel="noopener" aria-label="Telegram" title="Telegram">${TG_MARK}</a>
-<a class="hdr-soc hdr-vk" href="${VK_START}" data-vk aria-label="${u('vk', lang)}" title="${u('vk', lang)}">${VK_MARK}</a>
-<a class="btn-gold sm hdr-play" href="/__version/new">${u('play3d', lang)}</a><a class="btn-oak sm hdr-play hdr-old" href="/__version/old">${u('playOld', lang)}</a>
+<a class="hdr-soc hdr-vk" href="${vkStart(lang)}" data-vk aria-label="${u('vk', lang)}" title="${u('vk', lang)}">${VK_MARK}</a>
+<a class="btn-oak sm hdr-acct acct-out" href="${acct(lang)}">${u('login', lang)}</a><a class="btn-gold sm hdr-play acct-out" href="${acct(lang)}?reg&amp;play">${u('signup', lang)}</a><a class="btn-oak sm hdr-acct acct-in" href="${acct(lang)}">${u('cabinet', lang)}</a><a class="btn-gold sm hdr-play acct-in" href="${PLAY_3D}">${u('play', lang)}</a>
 <button class="hdr-burger" type="button" aria-label="${lang === 'ru' ? 'Меню' : 'Menu'}" aria-controls="hdr-drawer" aria-expanded="false"><span></span><span></span><span></span></button></div>
 <div class="hdr-drawer" id="hdr-drawer"><nav aria-label="${lang === 'ru' ? 'Разделы' : 'Sections'}">${NAV.map((x) => link(x, false)).join('')}</nav>
-<div class="hdr-drawer-play"><a class="btn-gold" href="/__version/new">${u('play3d', lang)}</a><a class="btn-oak" href="/__version/old">${u('playOld', lang)}</a>${vkBtn(lang)}</div></div>
+<div class="hdr-drawer-play">${acctLinks(lang, '')}${vkBtn(lang, 'acct-out')}</div></div>
 </div></header>`;
 }
 
@@ -220,7 +237,7 @@ const filmArt = () =>
 function heroBlock(h: Hero, lang: Lang): string {
   return `<section class="hero${h.tall ? ' tall' : ''}${h.mini ? ' mini' : ''}">${h.film ? filmArt() : `<picture class="hero-art">${h.imgM ? `<source media="(max-width: 700px)" srcset="${h.imgM}">` : ''}<img src="${h.img}" alt="" fetchpriority="high"></picture>`}
 <div class="hero-in wrap"><p class="kicker">${T(h.kicker, lang)}</p><h1>${T(h.title, lang)}</h1>${h.lead ? `<p class="lead">${T(h.lead, lang)}</p>` : ''}
-${h.cta ? `<div class="hero-cta"><a class="btn-gold lg" href="/__version/new">${u('play3d', lang)}</a><a class="btn-oak lg" href="/__version/old">${u('playOld', lang)}</a>${vkBtn(lang, 'lg')}<a class="btn-oak" href="https://t.me/gravetide_bot" target="_blank" rel="noopener">${u('tg', lang)}</a></div>` : ''}</div></section>`;
+${h.cta ? `<div class="hero-cta">${acctLinks(lang, 'lg')}${vkBtn(lang, 'lg acct-out')}<a class="btn-oak" href="https://t.me/gravetide_bot" target="_blank" rel="noopener">${u('tg', lang)}</a></div>` : ''}</div></section>`;
 }
 
 
@@ -233,7 +250,7 @@ const SECTION: Record<string, Tr> = { guide: ['The Pilot’s Book', 'Лоцма�
 
 /** The head every page shares for the search engines and the social cards (owner, 2026-10-20: «настрой крутую сеошку»):
  *  canonical and hreflang pairs, Open Graph and Twitter cards, the webmasters' verification, schema.org JSON-LD. */
-function seoHead(lang: Lang, o: { path: string; active: string; title: string; desc: string; hero: Hero }): string {
+function seoHead(lang: Lang, o: { path: string; active: string; title: string; desc: string; hero: Hero; noindex?: boolean }): string {
   const url = pageUrl(lang, o.path);
   const img = o.hero.img.startsWith('http') ? o.hero.img : `${ORIGIN}${o.hero.img}`;
   const desc = o.desc.length > 300 ? `${o.desc.slice(0, 297)}…` : o.desc;
@@ -250,7 +267,7 @@ function seoHead(lang: Lang, o: { path: string; active: string; title: string; d
   }
   const json = (x: object) => JSON.stringify(x).replace(/</g, '\u003c');
   return `<title>${esc(o.title)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#07090f">
-<meta name="robots" content="index, follow, max-image-preview:large"><meta name="yandex-verification" content="e7ce6a5f6d15ce06">
+<meta name="robots" content="${o.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'}"><meta name="yandex-verification" content="e7ce6a5f6d15ce06">
 <link rel="canonical" href="${url}"><link rel="alternate" hreflang="ru" href="${pageUrl('ru', o.path)}"><link rel="alternate" hreflang="en" href="${pageUrl('en', o.path)}"><link rel="alternate" hreflang="x-default" href="${pageUrl('ru', o.path)}">
 <meta property="og:type" content="${o.path === '' ? 'website' : 'article'}"><meta property="og:site_name" content="GRAVETIDE"><meta property="og:locale" content="${lang === 'ru' ? 'ru_RU' : 'en_US'}"><meta property="og:locale:alternate" content="${lang === 'ru' ? 'en_US' : 'ru_RU'}">
 <meta property="og:url" content="${url}"><meta property="og:title" content="${esc(o.title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${img}"><meta property="og:image:alt" content="${esc(o.hero.title)}">
@@ -259,9 +276,13 @@ function seoHead(lang: Lang, o: { path: string; active: string; title: string; d
 ${ld.map((x) => `<script type="application/ld+json">${json(x)}</script>`).join('')}`;
 }
 
-function page(lang: Lang, o: { path: string; active: string; title: string; desc: string; hero: Hero; body: string; css?: string; script?: string }): string {
+/** The head's first script: a page of a signed-in captain (the 3D game's token on this origin) shows «Кабинет» and «Играть»
+ *  from its first paint, never «Войти» for a moment (the stylesheet's acct-in / acct-out). */
+const ACCT_MARK = `<script>try{if(localStorage.getItem('gravetide3d.token'))document.documentElement.classList.add('acct-in')}catch(e){}</script>`;
+
+function page(lang: Lang, o: { path: string; active: string; title: string; desc: string; hero: Hero; body: string; css?: string; script?: string; noindex?: boolean }): string {
   const r = root(lang);
-  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">${ACCT_MARK}
 ${seoHead(lang, o)}
 ${metrikaTag({ webvisor: true })}
 ${o.hero.film ? filmPreload() : ''}<link rel="preload" href="/site/fonts/cormorantsc-700-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
@@ -269,7 +290,8 @@ ${o.hero.film ? filmPreload() : ''}<link rel="preload" href="/site/fonts/cormora
 <body class="pg-${o.active}">${header(lang, o.active, o.path)}
 <main>${heroBlock(o.hero, lang)}${o.body}</main>
 <footer class="ftr"><div class="wrap ftr-in"><img src="${K('brand/logo')}" alt="GRAVETIDE" width="110" height="88" loading="lazy">
-<p>${T(u('footer', lang), lang)}</p><nav><a href="${r}creatures/">${u('creatures', lang)}</a><a href="${r}guide/">${u('guide', lang)}</a><a href="${r}captains/">${u('captains', lang)}</a><a href="${r}ships/">${u('ships', lang)}</a><a href="${r}rating/">${u('rating', lang)}</a><a href="${r}shop/">${u('shop', lang)}</a><a href="${r}forum/">${u('forum', lang)}</a><a href="/play">${u('play', lang)}</a></nav>
+<p>${T(u('footer', lang), lang)}</p><nav><a href="${r}creatures/">${u('creatures', lang)}</a><a href="${r}guide/">${u('guide', lang)}</a><a href="${r}captains/">${u('captains', lang)}</a><a href="${r}ships/">${u('ships', lang)}</a><a href="${r}rating/">${u('rating', lang)}</a><a href="${r}shop/">${u('shop', lang)}</a><a href="${r}forum/">${u('forum', lang)}</a><a href="${acct(lang)}">${u('cabinet', lang)}</a><a href="${acct(lang)}?play" data-play>${u('play', lang)}</a></nav>
+<p class="ftr-classic"><a href="${PLAY_OLD}">${u('classic', lang)}</a></p>
 <nav class="ftr-legal" aria-label="${lang === 'ru' ? 'Документы' : 'Documents'}">${DOC_IDS.map((d) => `<a href="${r}${d}/">${L(lang, DOC_TITLES[d])}</a>`).join('')}</nav>
 <p class="ftr-req">${lang === 'ru' ? `${SELLER.name[1]} · ИНН&nbsp;${SELLER.inn} · ОГРНИП&nbsp;${SELLER.ogrnip}` : `${SELLER.name[0]} · INN&nbsp;${SELLER.inn} · OGRNIP&nbsp;${SELLER.ogrnip}`}<br><a href="mailto:${SELLER.info}">${SELLER.info}</a> · <a href="mailto:${SELLER.support}">${SELLER.support}</a></p>
 <small>© GRAVETIDE · gravetidegame.com</small></div></footer>
@@ -307,7 +329,7 @@ const FEATURES: { icon: string; art: string; title: Tr; text: Tr }[] = [
 
 /** The trailer on YouTube (owner, 2026-10-27: «добавь на сайт видос во второй блок»; 2026-11-02: «замени на сайте видос
  *  на новый трейлер» — the 1:31 trailer of 2026-11-01). */
-const TRAILER = '3JsBHs8HGzg';
+const TRAILER = 'nQ_FhgUIZow'; // (owner, 2026-12-11: «на главной поменяй видос на новый»)
 
 function home(lang: Lang): string {
   const pick = ['young_kraken', 'white_whale', 'crab_queen', 'sea_hydra', 'cloud_whale', 'wreck_titan', 'coral_colossus', 'deep_spawn', 'life_guard', 'mermaid']
@@ -331,7 +353,7 @@ function home(lang: Lang): string {
 <section class="wrap sec">${sectionHead(lang === 'ru' ? 'Капитаны' : 'Captains', lang === 'ru' ? 'Выберите, кто встанет у штурвала' : 'Choose who takes the wheel', lang)}
 <div class="capstrip">${CAPTAIN_IDS.map((id) => capMini(id, lang)).join('')}</div></section>
 <section class="cta-band reveal"><div class="wrap cta-in"><img src="${K('brand/wheel')}" alt="" width="120" height="120" class="spin" loading="lazy"><div><h2>${T(lang === 'ru' ? 'Поднимайте якорь' : 'Weigh anchor', lang)}</h2><p>${T(lang === 'ru' ? 'Играйте в браузере на компьютере и телефоне или прямо в Telegram — без установки.' : 'Play in the browser on a computer or a phone, or right inside Telegram — nothing to install.', lang)}</p></div>
-<div class="hero-cta"><a class="btn-gold lg" href="/__version/new">${u('play3d', lang)}</a><a class="btn-oak lg" href="/__version/old">${u('playOld', lang)}</a>${vkBtn(lang, 'lg')}<a class="btn-oak" href="/site/forum/">${u('forum', lang)}</a></div></div></section>`;
+<div class="hero-cta">${acctLinks(lang, 'lg')}${vkBtn(lang, 'lg acct-out')}<a class="btn-oak" href="${root(lang)}forum/">${u('forum', lang)}</a></div></div></section>`;
   return page(lang, {
     path: '', active: 'home', title: lang === 'ru' ? 'GRAVETIDE — пиратские «Герои» в море Pirate Gothic' : 'GRAVETIDE — pirate Heroes on a Pirate Gothic sea',
     desc: lang === 'ru' ? 'Онлайн-песочница про пиратов: корабль — армия, капитан — герой, абордаж — пошаговая битва на гексах.' : 'An online pirate sandbox: a ship is an army, a captain is a hero, boarding is a turn-based hex battle.',
@@ -841,6 +863,110 @@ function forum(lang: Lang): string {
   });
 }
 
+// ------------------------------------------------------------------------------------------------ the account page
+
+/** The account page's words (site/js/account.js lays the page out from them): [English, Russian]. `{x}` is filled in. */
+const ACCT_T: Record<string, Tr> = {
+  loading: ['Opening the cabin…', 'Открываем каюту…'],
+  tabLogin: ['Sign in', 'Вход'], tabReg: ['Sign up', 'Регистрация'],
+  email: ['E-mail', 'Почта'], password: ['Password', 'Пароль'], name: ['Captain’s name', 'Имя капитана'],
+  nameHint: ['3–20 letters, digits or spaces: everyone at sea sees it', '3–20 букв, цифр или пробелов — его видит всё море'],
+  passHint: ['At least 8 characters', 'Не короче 8 знаков'],
+  show: ['Show the password', 'Показать пароль'],
+  loginBtn: ['Sign in', 'Войти'], regBtn: ['Create my captain', 'Создать капитана'],
+  forgot: ['Forgot the password?', 'Забыли пароль?'], or: ['or', 'или'],
+  viaVk: ['With VK', 'Через VK'], viaTg: ['With Telegram', 'Через Telegram'],
+  classicNote: ['Played the classic GRAVETIDE? Sign in with its e-mail and password: your captain comes over to 3D with the inheritance.', 'Играли в классическую GRAVETIDE? Войдите её почтой и паролем — капитан перейдёт в 3D с наследством.'],
+  consent: ['By signing up you accept the {terms} and give your {consent}.', 'Регистрируясь, вы принимаете {terms} и даёте {consent}.'],
+  termsLink: ['terms of use', 'пользовательское соглашение'], consentLink: ['consent to the processing of personal data', 'согласие на обработку персональных данных'],
+  forgotTitle: ['A new password', 'Новый пароль'], forgotText: ['Write the e-mail of your account: we will send a link to set a new password.', 'Напишите почту аккаунта — пришлём ссылку, чтобы задать новый пароль.'],
+  forgotBtn: ['Send the link', 'Прислать ссылку'], forgotSent: ['If there is an account with that e-mail, the letter is on its way. The link is good for an hour.', 'Если такой аккаунт есть, письмо уже в пути. Ссылка действует час.'],
+  back: ['Back to sign-in', 'Назад ко входу'],
+  resetTitle: ['Set a new password', 'Задайте новый пароль'], resetBtn: ['Save the password', 'Сохранить пароль'], newPass: ['New password', 'Новый пароль'],
+  verified: ['Your e-mail is confirmed. Welcome aboard!', 'Почта подтверждена. Добро пожаловать на борт!'],
+  verifyFailed: ['That confirmation link has expired: send a new one from your account.', 'Ссылка подтверждения устарела — отправьте новую из кабинета.'],
+  tgTitle: ['Sign in with Telegram', 'Вход через Telegram'], tgLinkTitle: ['Link Telegram', 'Привязка Telegram'],
+  tgStep: ['Open our bot and pick the code {code} in it.', 'Откройте нашего бота и выберите в нём код {code}.'],
+  tgOpen: ['Open Telegram', 'Открыть Telegram'], tgWait: ['Waiting for the bot…', 'Ждём ответа бота…'],
+  tgExpired: ['The time ran out. Try again.', 'Время вышло. Попробуйте ещё раз.'], tgMismatch: ['A wrong code was picked. Start again.', 'Выбран не тот код. Начните заново.'],
+  tgTaken: ['That Telegram already belongs to another captain.', 'Этот Telegram уже принадлежит другому капитану.'], tgLinked: ['Telegram is linked.', 'Telegram привязан.'],
+  cancel: ['Cancel', 'Отмена'],
+  // the cabin
+  play: ['Play', 'Играть'], logout: ['Sign out', 'Выйти'], level: ['Level {n}', 'Уровень {n}'], glory: ['Glory {n}', 'Слава {n}'],
+  ship: ['Ship', 'Корабль'], doubloons: ['Doubloons', 'Дублоны'], online: ['At sea now', 'Сейчас в море'],
+  noCaptain: ['No captain yet: press «Play» and choose who takes the wheel.', 'Капитана ещё нет — нажмите «Играть» и выберите, кто встанет у штурвала.'],
+  since: ['Aboard since {d}', 'На борту с {d}'], seen: ['Last at sea {d}', 'Последний раз в море {d}'],
+  legacy: ['Came over from the classic game: {name}', 'Перенесён из классики: {name}'],
+  legacyWait: ['the inheritance comes with your first captain', 'наследство придёт с первым капитаном'], legacyDone: ['the inheritance is received', 'наследство получено'],
+  doors: ['Sign-in and links', 'Вход и привязки'],
+  mail: ['E-mail', 'Почта'], mailOk: ['confirmed', 'подтверждена'], mailNo: ['not confirmed', 'не подтверждена'], mailNone: ['not linked', 'не привязана'],
+  mailResend: ['Send the letter again', 'Отправить письмо ещё раз'], mailSent: ['The letter is on its way: open the link in it.', 'Письмо отправлено — откройте ссылку в нём.'],
+  mailAdd: ['Link an e-mail', 'Привязать почту'], mailChange: ['Change the e-mail', 'Сменить почту'],
+  mailAddText: ['An e-mail and a password let you sign in on any device and get your captain back.', 'Почта и пароль — вход с любого устройства и возврат капитана, если что-то случится.'],
+  mailSave: ['Save', 'Сохранить'], mailSaved: ['Saved. Confirm the address by the link in the letter.', 'Сохранено. Подтвердите адрес по ссылке из письма.'],
+  pass: ['Password', 'Пароль'], passSet: ['set', 'задан'], passNone: ['not set', 'не задан'], passChange: ['Change the password', 'Сменить пароль'],
+  passOld: ['Current password', 'Текущий пароль'], passSaved: ['The password is changed.', 'Пароль изменён.'],
+  vk: ['VK', 'VK'], tg: ['Telegram', 'Telegram'], linked: ['linked', 'привязан'], unlinked: ['not linked', 'не привязан'],
+  link: ['Link', 'Привязать'], unlink: ['Unlink', 'Отвязать'], unlinkAsk: ['Unlink {what}? You will not be able to sign in with it.', 'Отвязать {what}? Входить через него будет нельзя.'],
+  unlinked2: ['Unlinked.', 'Отвязано.'], vkLinked: ['VK is linked.', 'VK привязан.'],
+  forum: ['Forum', 'Форум'], forumAs: ['On the forum you are {name}', 'На форуме вы — {name}'],
+  forumProfile: ['My profile', 'Мой профиль'], forumNotes: ['Notifications', 'Уведомления'], forumPm: ['Messages', 'Сообщения'], forumNew: ['New topic', 'Новая тема'],
+  forumOff: ['The forum is not answering just now.', 'Форум сейчас не отвечает.'],
+  orders: ['Purchases', 'Покупки'], ordersNone: ['No purchases on the site yet.', 'Покупок на сайте пока не было.'], shop: ['To the shop', 'В магазин'],
+  st_pending: ['awaiting payment', 'ждёт оплаты'], st_paid: ['paid', 'оплачено'], st_done: ['delivered', 'выдано'], st_canceled: ['cancelled', 'отменено'], st_failed: ['failed', 'не прошло'],
+  rub: ['₽', '₽'],
+  netErr: ['No connection to the server. Try again.', 'Нет связи с сервером. Попробуйте ещё раз.'],
+  anyErr: ['Something went wrong. Try again.', 'Не получилось. Попробуйте ещё раз.'],
+  storageErr: ['The browser does not let the page keep your sign-in.', 'Браузер не даёт сохранить вход.'],
+  signedOut: ['You have signed out.', 'Вы вышли из аккаунта.'],
+  expired: ['Your sign-in has expired: sign in again.', 'Вход устарел — войдите снова.'],
+};
+/** The servers' refusals in Russian (gravetide-nd auth.ts, account-routes.ts, vkid.ts; the English page shows them as they come). */
+const ACCT_ERR_RU: Record<string, string> = {
+  'Wrong e-mail or password.': 'Неверная почта или пароль.',
+  'That does not look like an e-mail address.': 'Это не похоже на адрес почты.',
+  'A password needs at least 8 characters.': 'Пароль — не короче 8 знаков.',
+  'That password is too long.': 'Пароль слишком длинный.',
+  'An account with that e-mail already exists.': 'Эта почта уже у другого капитана.',
+  'Check the e-mail address: letters cannot be delivered to it.': 'Проверьте адрес: письма на него не доходят.',
+  'Too many letters for now. Try again in an hour.': 'Слишком много писем. Попробуйте через час.',
+  'Too many attempts. Wait a minute.': 'Слишком много попыток. Подождите минуту.',
+  'Sign in first.': 'Сначала войдите.',
+  'Bad request': 'Запрос не принят. Обновите страницу.',
+  'Name must be 3–20 letters, digits, spaces, apostrophes or dashes.': 'Имя — от 3 до 20 букв, цифр, пробелов, апострофов или дефисов.',
+  'That name will not do: choose another.': 'Такое имя не подойдёт — выберите другое.',
+  'That name is already sailing these waters.': 'Капитан с таким именем уже ходит по этим водам.',
+  'That link has expired. Ask for a new one.': 'Ссылка устарела. Запросите новую.',
+  'Add an e-mail first.': 'Сначала привяжите почту.',
+  'The current password is wrong.': 'Текущий пароль неверен.',
+  'The letter could not be sent. Try again later.': 'Письмо не отправилось. Попробуйте позже.',
+  'This is your only way in: add an e-mail and a password first.': 'Это ваш единственный способ входа — сначала привяжите почту и пароль.',
+  'That is not linked to your account.': 'Это не привязано к вашему аккаунту.',
+  'This VK ID sign-in has expired. Try again.': 'Вход через VK устарел. Попробуйте ещё раз.',
+  'VK ID sign-in was cancelled.': 'Вход через VK отменён.',
+  'VK ID did not answer. Try again in a minute.': 'VK не ответил. Попробуйте через минуту.',
+  'That VK ID already belongs to another captain.': 'Этот VK уже принадлежит другому капитану.',
+  'This captain already has another VK linked.': 'К капитану уже привязан другой VK.',
+};
+
+/** «Личный кабинет» (owner, 2026-12-11): sign in or up to the 3D game (e-mail, VK, Telegram; the classic game's login
+ *  brings her captain over), then her account — the captain, the doors in and their links, the forum, the purchases —
+ *  and «Играть». Laid out by site/js/account.js against the 3D game's server (/api/g3d/…); never indexed. */
+function account(lang: Lang): string {
+  const t = Object.fromEntries(Object.entries(ACCT_T).map(([k, v]) => [k, typo(L(lang, v), lang)]));
+  const data = { lang, t, err: lang === 'ru' ? ACCT_ERR_RU : {}, play: PLAY_3D, root: root(lang), docs: { terms: `${root(lang)}terms/`, consent: `${root(lang)}consent/` } };
+  const json = JSON.stringify(data).replace(/</g, '\\u003c');
+  return page(lang, {
+    path: 'account/', active: 'account', noindex: true,
+    title: lang === 'ru' ? 'Личный кабинет — GRAVETIDE' : 'Your account — GRAVETIDE',
+    desc: lang === 'ru' ? 'Вход и регистрация в GRAVETIDE: почта, VK или Telegram, капитан, привязки, форум и покупки.' : 'Sign in or up to GRAVETIDE: e-mail, VK or Telegram, your captain, links, the forum and purchases.',
+    hero: { img: K('hero/cabin'), kicker: lang === 'ru' ? 'Капитанская каюта' : 'The captain’s cabin', title: lang === 'ru' ? 'Личный кабинет' : 'Your account', mini: true },
+    body: `<div id="acct" class="wrap acct" aria-live="polite"><p class="acct-loading">${esc(t.loading)}</p><noscript><p class="acct-loading">${lang === 'ru' ? 'Для входа включите JavaScript.' : 'Turn JavaScript on to sign in.'}</p></noscript></div>
+<script type="application/json" id="acct-data">${json}</script>`,
+    css: '/site/css/account.css', script: '/site/js/account.js',
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ write
 
 const WRITTEN: string[] = [];
@@ -862,18 +988,20 @@ for (const lang of ['ru', 'en'] as Lang[]) {
   write(`${base}rating/index.html`, rating(lang));
   write(`${base}shop/index.html`, shop(lang));
   write(`${base}pass/index.html`, passPage(lang)); // «Сезонная карта» (owner, 2026-10-30)
+  write(`${base}account/index.html`, account(lang)); // «Личный кабинет» (owner, 2026-12-11)
   for (const d of DOC_IDS) write(`${base}${d}/index.html`, legal(lang, d));
   for (const c of CREATURES) write(`${base}creatures/${c.id}.html`, creaturePage(c, lang));
   // «Лоцманская книга» (2026-11-02): the articles, the reference and the search's index (tools/site/guide.ts)
   const guide = guideSite(lang, { page, sectionHead, asset, K, esc, T });
   for (const [rel, body] of guide) write(`${base}${rel}`, body);
-  n += 7 + DOC_IDS.length + CREATURES.length + guide.filter(([r]) => r.endsWith('.html')).length;
+  n += 8 + DOC_IDS.length + CREATURES.length + guide.filter(([r]) => r.endsWith('.html')).length;
 }
 // The sitemap (each page with its other tongue as an hreflang pair) and robots.txt; static.ts serves both at the root.
 {
   const NL = '\n';
   const today = new Date().toISOString().slice(0, 10);
-  const pages = WRITTEN.filter((r) => !r.startsWith('en/')).map((r) => r.replace(/index\.html$/, ''));
+  // (the account page is no page for a search engine: noindex, not in the map)
+  const pages = WRITTEN.filter((r) => !r.startsWith('en/') && !r.startsWith('account/')).map((r) => r.replace(/index\.html$/, ''));
   const prio = (p: string) => (p === '' ? '1.0' : /^[a-z]+\/$/.test(p) ? '0.8' : '0.6');
   const alt = (p: string) => `<xhtml:link rel="alternate" hreflang="ru" href="${pageUrl('ru', p)}"/><xhtml:link rel="alternate" hreflang="en" href="${pageUrl('en', p)}"/><xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl('ru', p)}"/>`;
   const urls = pages.flatMap((p) => (['ru', 'en'] as Lang[]).map((lang) => `<url><loc>${pageUrl(lang, p)}</loc><lastmod>${today}</lastmod><changefreq>${p === '' || p === 'forum/' ? 'daily' : 'weekly'}</changefreq><priority>${prio(p)}</priority>${alt(p)}</url>`));

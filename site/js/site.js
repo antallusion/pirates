@@ -53,6 +53,21 @@ window.gtAvatar = ({ src, fit, ring, size, cls = '', attrs = '' }) => {
     go();
   }
 
+  // «Играть» (owner, 2026-12-11): a signed-in captain (the 3D game's token here) goes straight into the 3D game; signed
+  // out, the account page first (it sends her on once she is in). Another tab's sign-in or sign-out marks this page too.
+  const signedIn = () => { try { return !!localStorage.getItem('gravetide3d.token'); } catch { return false; } };
+  const markAcct = () => {
+    const on = signedIn();
+    d.documentElement.classList.toggle('acct-in', on);
+    d.querySelectorAll('a[data-play]').forEach((a) => {
+      if (!a.dataset.out) a.dataset.out = a.getAttribute('href');
+      a.setAttribute('href', on ? '/__version/new' : a.dataset.out);
+    });
+  };
+  markAcct();
+  addEventListener('storage', (e) => { if (e.key === 'gravetide3d.token' || e.key === null) markAcct(); });
+  d.addEventListener('acct:change', markAcct);
+
   // «Play with VK»: on the web VK ID signs in and opens the game; inside VK's own webview the Mini App opens instead.
   if (/VKApp|VKAndroidApp|vkclient/i.test(navigator.userAgent) || /(^|[?&])vk_[a-z_]+=/.test(location.search))
     d.querySelectorAll('a[data-vk]').forEach((a) => { a.href = 'https://vk.com/app54838627'; });
