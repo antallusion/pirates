@@ -481,7 +481,6 @@ const portraitOf = (id: string) => captainFace3d(id);
 /** The shop sells the 3D game's goods to its captains: its server's site API (nginx sends /api/g3d/ to it). */
 const SHOP_API = '/api/g3d/';
 /** Into the 3D game (the header's «Играть в 3D»). */
-const PLAY_3D = '/__version/new';
 const capNames = (lang: Lang): Record<string, string> =>
   Object.fromEntries(CAPTAIN_IDS.map((id) => [id, lang === 'ru' ? capRu(id, 'name', (CAPTAINS as Record<string, { name: string }>)[id].name) : (CAPTAINS as Record<string, { name: string }>)[id].name]));
 /** The avatars the pages' scripts draw (site.js gtAvatar, the same markup as shared/src/data/portraitfit.ts avatarHtml):
