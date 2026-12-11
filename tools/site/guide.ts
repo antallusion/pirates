@@ -6,15 +6,21 @@
 //                                    filters: a creature leads to its bestiary page, a ship to her card in the fleet, the
 //                                    rest open their detail card (shared/src/data/detail.ts) in a dialog;
 //   guide/search.json              — the client-side search's index: every article and every reference entry.
-// The articles come from shared/src/data/guide/index.ts (GUIDE); the pictures from assets/guide/*.webp (/assets/guide/…).
+// The articles are the 3D game's (owner, 2026-12-11: «энциклопедия тоже 3д… больше никакого 2д»): first its own section
+// «Как играть в 3D» (tools/site/guide3d.ts — the 3D client's controls, ports, chart, boarding, island and windows), then
+// the 3D game's Pilot's Book (gravetide-nd shared/src/data/guide, the text its book window reads), its hints worded for
+// the 3D client (to3d: the action bar is the ring of actions, the old keys left out). Every picture is the 3D client's:
+// its photographs (site/img/g3d/*.webp) — an article of the book shows its section's — and its icons and figures.
 
-import { GUIDE, GUIDE_SECTIONS } from '../../shared/src/data/guide/index.ts';
+import { GUIDE, GUIDE_SECTIONS } from './g3d.ts'; // the 3D game's book and reference (tools/site/g3d.ts)
 import type { GuideArticle, GuideSection, GuideSlide } from '../../shared/src/data/guide/index.ts';
-import { REF_KINDS, referenceIndex } from '../../shared/src/data/guide/reference.ts';
+import { GUIDE_3D, SECTION_3D, g3dImg } from './guide3d.ts';
+import { G3D } from './g3d.ts';
+import { REF_KINDS, referenceIndex } from './g3d.ts';
 import type { RefEntry, RefKind } from '../../shared/src/data/guide/reference.ts';
-import { detailCard } from '../../shared/src/data/detail.ts';
+import { detailCard } from './g3d.ts';
 import type { DCard } from '../../shared/src/data/detail.ts';
-import { UNITS } from '../../shared/src/data/army.ts';
+import { UNITS } from './g3d.ts';
 
 type Lang = 'ru' | 'en';
 type Tr = [string, string];
@@ -36,12 +42,15 @@ export interface GuideDeps {
 const L = (lang: Lang, t: Tr): string => (lang === 'ru' ? t[1] : t[0]);
 const root = (lang: Lang) => (lang === 'ru' ? '/site/' : '/site/en/');
 
-export const SECTION_NAMES: Record<GuideSection, Tr> = {
-  sea: ['Sea and sailing', 'Море и плавание'], combat: ['Battle', 'Бой'], flags: ['Flags and the law', 'Флаги и закон'], trade: ['Trade', 'Торговля'],
+/** The book's sections: the 3D game's own first. */
+type Sec = GuideSection | 'g3d';
+export const SECTION_NAMES: Record<Sec, Tr> = {
+  g3d: SECTION_3D, sea: ['Sea and sailing', 'Море и плавание'], combat: ['Battle', 'Бой'], flags: ['Flags and the law', 'Флаги и закон'], trade: ['Trade', 'Торговля'],
   island: ['The island', 'Остров'], army: ['The army', 'Армия'], explore: ['Exploring', 'Исследования'], travel: ['Travel', 'Путешествия'],
   progress: ['Growing stronger', 'Развитие'], faq: ['Questions and answers', 'Вопросы и ответы'],
 };
-const SECTION_ICON: Record<GuideSection, string> = {
+const SECTION_ICON: Record<Sec, string> = {
+  g3d: 'ico/ships',
   sea: 'ico/compass', combat: 'ico/cannon', flags: 'ico/official', trade: 'ico/trade', island: 'ico/island', army: 'ico/cutlasses',
   explore: 'ico/spyglass', travel: 'ico/world', progress: 'ico/achievements', faq: 'ico/quest',
 };
@@ -69,6 +78,50 @@ const w = (k: string, lang: Lang) => L(lang, W[k]);
 
 // ------------------------------------------------------------------------------------------------ helpers
 
+/** A section's photograph of the 3D client (site/img/g3d): an article of the book shows its section's, or its own. */
+const SECTION_ART: Record<Sec, string> = {
+  g3d: 'sea', sea: 'sea', combat: 'board', flags: 'port-services', trade: 'port', island: 'isle-3d', army: 'recruit', explore: 'chart', travel: 'course', progress: 'captain', faq: 'start',
+};
+const ARTICLE_ART: [RegExp, string][] = [
+  [/^sea-ports|port/, 'port'], [/yard|ship-buy|shipyard|fleet/, 'port-yard'], [/tavern|crew|officer/, 'port-tavern'], [/quest|contract|campaign/, 'port-board'],
+  [/chart|map|fog/, 'chart'], [/board|melee|hex/, 'board'], [/gear|item|artifact/, 'gear'], [/talent|skill|level|captain/, 'captain'], [/hire|dwell|stack|army/, 'recruit'],
+  [/isle|island|base|build|town/, 'isle'], [/shop|doubloon|premium|pass/, 'shop'], [/guide|book/, 'book'], [/hold|cargo|module|fitting/, 'fit'], [/gun|cannon|shot|broadside|ammo/, 'ring-ship'],
+];
+type Art = { id: string; section: Sec; title: Tr; summary: Tr; tags: string[]; slides: { img?: string; text: Tr }[]; related?: string[] };
+/** The book's hints worded for the 3D client: what the 2D game's action bar offered is in the ring of actions (a tap on
+ *  your own ship, or on the thing), the 2D client's keys are not the 3D one's, its «Команда» is the captain's window. */
+export function to3d(t: string): string {
+  return t
+    .replace(/ \((?:клавиша|key) [A-Z0-9](?:, (?:в море|or) [^)]*)?\)/g, '')
+    .replace(/\((?:клавиша T или окно «Капитан» → «Таланты»)\)/g, '(окно «Капитан» → «Таланты»)').replace(/\(key T, or the Captain window → «Talents»\)/g, '(the Captain window → «Talents»)')
+        .replace(/ Нажмите или клавишу L\./g, ' Нажмите её.').replace(/ Press it or L\./g, ' Press it.')
+    .replace(/на панели действий появится/g, 'в круге действий появится').replace(/панель действий предложит/g, 'круг действий предложит').replace(/панели действий/g, 'круге действий').replace(/панель действий/g, 'круг действий')
+    .replace(/the action bar (shows|offers)/g, 'the ring of actions $1').replace(/the action bar/g, 'the ring of actions')
+    // the 2D game's «Команда» window: in 3D the army's stacks are in the captain's window (K)
+    .replace(/([Вв]) окне «Команда»/g, '$1 окне «Капитан»').replace(/в «Команде»/g, 'в окне «Капитан»').replace(/Окно «Команда»/g, 'Окно «Капитан»').replace(/Откройте «Команду»/g, 'Откройте окно «Капитан»')
+    .replace(/The crew window \(«The Company»\)/g, 'The Captain window').replace(/in «The Company»/g, 'in the Captain window').replace(/In «The Company»/g, 'In the Captain window').replace(/Open «The Company»/g, 'Open the Captain window (K)')
+    // the 2D client's keys: the 3D one's (gravetide-3d src/live/hud.js)
+    .replace(/; клавиши 1–5 — [^.]*/g, '').replace(/; keys 1–5 [^.]*/g, '')
+    .replace(/На клавиатуре: W или ↑[^']*$/, 'На клавиатуре: W и S — паруса (пять ступеней), A и D — руль, Пробел — огонь, M — карта, Esc — закрыть окно или круг действий.')
+    .replace(/On a keyboard: W or ↑[^']*$/, 'On a keyboard: W and S set the sails (five steps), A and D turn the rudder, Space fires, M opens the chart, Esc closes a window or the ring of actions.');
+}
+const tr3 = (t: Tr): Tr => [to3d(t[0]), to3d(t[1])];
+/** The whole book: the 3D section, then the 3D game's articles (their 2D pictures left out, their hints for the 3D client). */
+const ALL: Art[] = [
+  ...GUIDE_3D.map((a): Art => ({ ...a, section: 'g3d', slides: a.slides.map((x) => ({ img: g3dImg(x.img), text: x.text })) })),
+  ...(GUIDE as GuideArticle[]).map((a): Art => ({ id: a.id, section: a.section, title: a.title, summary: tr3(a.summary), tags: a.tags, related: a.related, slides: a.slides.map((x: GuideSlide) => ({ text: tr3(x.text) })) })),
+];
+const SECTIONS: Sec[] = ['g3d', ...(GUIDE_SECTIONS as GuideSection[])];
+/** An article's photograph: its own (the 3D section's first slide), else by its words, else its section's. */
+export function articleArt(a: Art): string {
+  const own = a.slides.find((x) => x.img)?.img;
+  if (own) return own;
+  const hit = ARTICLE_ART.find(([re]) => re.test(a.id));
+  return g3dImg(hit ? hit[1] : SECTION_ART[a.section]);
+}
+/** A reference tile's stand-in when the 3D client has no picture of the thing: its kind's round icon of the client's. */
+const KIND_STAND_IN: Record<string, string> = { creature: 'sabres', ship: 'ship', item: 'chest', building: 'island', good: 'coins' };
+
 /** A slide's picture: 'guide.<file>' → /assets/guide/<file>.webp; a path as it is (rooted). */
 export function slideImg(img: string | undefined): string | null {
   if (!img) return null;
@@ -89,7 +142,7 @@ const steps = (n: number, lang: Lang) => {
   const a = n % 100, b = n % 10;
   return `${n} ${a > 10 && a < 20 ? 'шагов' : b === 1 ? 'шаг' : b >= 2 && b <= 4 ? 'шага' : 'шагов'}`;
 };
-const articles = (s: GuideSection) => GUIDE.filter((a) => a.section === s);
+const articles = (s: Sec) => ALL.filter((a) => a.section === s);
 
 // ------------------------------------------------------------------------------------------------ the detail card, static
 
@@ -113,15 +166,17 @@ export function siteCard(c: DCard, lang: Lang, d: GuideDeps): string {
 // ------------------------------------------------------------------------------------------------ pages
 
 const HERO = 'hero/cabin';
+/** Into the 3D game (the header's «Играть в 3D»). */
+const PLAY_3D = '/__version/new';
 
-function artCard(a: GuideArticle, lang: Lang, d: GuideDeps): string {
-  const pic = slideImg(a.slides.find((s) => s.img)?.img);
+function artCard(a: Art, lang: Lang, d: GuideDeps): string {
+  const pic = articleArt(a);
   return `<a class="gcard" href="${articleUrl(lang, a.id)}">${pic ? `<span class="gcard-art"><img src="${pic}" alt="" loading="lazy" decoding="async"></span>` : ''}<span class="gcard-tx"><b>${d.T(L(lang, a.title), lang)}</b><span>${d.T(L(lang, a.summary), lang)}</span><i>${steps(a.slides.length, lang)}</i></span></a>`;
 }
 
 function indexPage(lang: Lang, d: GuideDeps): string {
   const ix = referenceIndex(lang);
-  const secs = GUIDE_SECTIONS.filter((s) => articles(s).length);
+  const secs = SECTIONS.filter((s) => articles(s).length);
   const toc = secs.length ? `<nav class="gtoc" aria-label="${w('book', lang)}">${secs.map((s) => `<a class="chip" href="#${s}"><img src="${d.K(SECTION_ICON[s])}" alt="" width="18" height="18">${d.esc(L(lang, SECTION_NAMES[s]))} <i>${articles(s).length}</i></a>`).join('')}</nav>` : '';
   const book = secs.length
     ? secs.map((s) => `<section class="gsec" id="${s}"><h2 class="gsec-h"><img src="${d.K(SECTION_ICON[s])}" alt="" width="34" height="34">${d.esc(L(lang, SECTION_NAMES[s]))}</h2><div class="ggrid">${articles(s).map((a) => artCard(a, lang, d)).join('')}</div></section>`).join('')
@@ -131,7 +186,7 @@ function indexPage(lang: Lang, d: GuideDeps): string {
 <ul class="gresults" id="gres" hidden></ul><p class="empty" id="gnone" hidden>${w('none', lang)}</p>${toc}</section>
 <section class="wrap sec gbook">${book}</section>
 <section class="sec band"><div class="wrap">${d.sectionHead(w('ref', lang), w('refTitle', lang), lang, w('refLead', lang))}${kinds}</div></section>`;
-  const n = GUIDE.length;
+  const n = ALL.length;
   return d.page(lang, {
     path: 'guide/', active: 'guide', title: lang === 'ru' ? 'Лоцманская книга — энциклопедия GRAVETIDE' : 'The Pilot’s Book — the GRAVETIDE encyclopedia',
     desc: lang === 'ru' ? `Энциклопедия игры GRAVETIDE: ${n ? `${n} статей о море, бое, торговле, острове и армии, ` : ''}справочник всех существ, кораблей, предметов, построек и товаров.` : `The GRAVETIDE encyclopedia: ${n ? `${n} articles on the sea, battle, trade, the island and the army, ` : ''}a reference of every creature, ship, item, building and good.`,
@@ -140,21 +195,22 @@ function indexPage(lang: Lang, d: GuideDeps): string {
   });
 }
 
-function slideHtml(s: GuideSlide, n: number, lang: Lang, d: GuideDeps): string {
-  const pic = slideImg(s.img);
+function slideHtml(s: Art['slides'][number], n: number, lang: Lang, d: GuideDeps): string {
+  const pic = s.img ?? null;
   const cap = L(lang, s.text);
   return `<li class="slide"><figure>${pic ? `<span class="slide-art"><img src="${pic}" alt="${d.esc(cap)}" loading="${n > 1 ? 'lazy' : 'eager'}" decoding="async"></span>` : ''}<figcaption><span class="slide-n" aria-label="${w('step', lang)} ${n}">${n}</span><span>${d.T(cap, lang)}</span></figcaption></figure></li>`;
 }
 
-function articlePage(a: GuideArticle, lang: Lang, d: GuideDeps): string {
+function articlePage(a: Art, lang: Lang, d: GuideDeps): string {
   const sib = articles(a.section);
   const at = sib.indexOf(a);
   const prev = sib[at - 1], next = sib[at + 1];
-  const rel = (a.related ?? []).map((id) => GUIDE.find((x) => x.id === id)).filter((x): x is GuideArticle => !!x);
+  const rel = (a.related ?? []).map((id) => ALL.find((x) => x.id === id)).filter((x): x is Art => !!x);
   const body = `<section class="wrap sec gart"><p class="kicker"><img src="${d.K(SECTION_ICON[a.section])}" alt="" width="18" height="18"><a href="${root(lang)}guide/#${a.section}">${d.esc(L(lang, SECTION_NAMES[a.section]))}</a></p>
 <p class="lead">${d.T(L(lang, a.summary), lang)}</p>
+${a.slides.some((x) => x.img) ? '' : `<figure class="gart-art"><img src="${articleArt(a)}" alt="" width="1280" height="720" decoding="async"></figure>`}
 <ol class="slides">${a.slides.map((s, i) => slideHtml(s, i + 1, lang, d)).join('')}</ol>
-<p class="center"><a class="btn-gold" href="/play">${w('play', lang)}</a></p>
+<p class="center"><a class="btn-gold" href="${PLAY_3D}">${w('play', lang)}</a></p>
 ${rel.length ? `<h2 class="gsec-h">${w('related', lang)}</h2><div class="ggrid">${rel.map((x) => artCard(x, lang, d)).join('')}</div>` : ''}
 <nav class="gpager">${prev ? `<a class="btn-oak sm" href="${articleUrl(lang, prev.id)}" rel="prev">${w('prev', lang)}<span class="gp-t">: ${d.esc(L(lang, prev.title))}</span></a>` : '<span></span>'}<a class="btn-oak sm" href="${root(lang)}guide/">${w('back', lang)}</a>${next ? `<a class="btn-oak sm" href="${articleUrl(lang, next.id)}" rel="next"><span class="gp-t">${d.esc(L(lang, next.title))}: </span>${w('next', lang)}</a>` : '<span></span>'}</nav></section>`;
   return d.page(lang, {
@@ -166,7 +222,8 @@ ${rel.length ? `<h2 class="gsec-h">${w('related', lang)}</h2><div class="ggrid">
 
 function tile(e: RefEntry, lang: Lang, d: GuideDeps): string {
   const c = detailCard(e.detail)!;
-  const pic = c.art ? (c.fig === 'unit' ? d.asset(`unit.${c.art}`) ?? d.asset((UNITS as Record<string, { art: string }>)[c.art]?.art ?? '') : d.asset(c.art)) : null;
+  const pic = (c.art ? (c.fig === 'unit' ? d.asset(`unit.${c.art}`) ?? d.asset((UNITS as Record<string, { art: string }>)[c.art]?.art ?? '') : d.asset(c.art)) : null)
+    ?? `${G3D}ui/${KIND_STAND_IN[e.kind] ?? 'chest'}.png`;
   const inner = `<span class="rt-art rt-art-${e.fig ?? 'icon'}">${pic ? `<img src="${pic}" alt="" loading="lazy" decoding="async">` : ''}</span><span class="rt-tx"><b>${d.esc(e.name)}</b><small>${d.esc(e.sub)}</small></span>${e.chip ? `<i class="rt-chip">${d.esc(e.chip)}</i>` : ''}`;
   const attrs = `data-t="${d.esc(e.tags.join(' '))}" data-s="${d.esc(e.search)}" data-d="${d.esc(e.detail)}" style="--c:${d.esc(e.color ?? '#e8c872')}"`;
   return e.site
@@ -207,7 +264,7 @@ export function searchIndex(lang: Lang): GuideSearchIndex {
   const kn = new Map(ix.kinds.map((k) => [k.kind, k.name]));
   const low = (s: string) => s.toLowerCase().replace(/ё/g, 'е');
   return {
-    a: GUIDE.map((a) => ({
+    a: ALL.map((a) => ({
       id: a.id, sec: L(lang, SECTION_NAMES[a.section]), t: L(lang, a.title), s: L(lang, a.summary),
       k: low([a.title[0], a.title[1], ...a.tags, L(lang, a.summary), ...a.slides.map((s) => L(lang, s.text))].join(' ')), u: articleUrl(lang, a.id),
     })),
@@ -219,7 +276,7 @@ export function searchIndex(lang: Lang): GuideSearchIndex {
 /** Every file of the guide in a tongue: [path under the tongue's root, contents]. */
 export function guideSite(lang: Lang, d: GuideDeps): [string, string][] {
   const out: [string, string][] = [['guide/index.html', indexPage(lang, d)]];
-  for (const a of GUIDE) out.push([`guide/${a.id}.html`, articlePage(a, lang, d)]);
+  for (const a of ALL) out.push([`guide/${a.id}.html`, articlePage(a, lang, d)]);
   for (const k of REF_KINDS) out.push([`guide/reference/${k}.html`, refPage(k, lang, d)]);
   out.push(['guide/search.json', JSON.stringify(searchIndex(lang))]);
   return out;

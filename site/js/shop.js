@@ -1,6 +1,8 @@
 // GRAVETIDE website: the shop (/site/shop/) — a store page of everything the game's premium shop sells (owner,
 // 2026-10-20: «в магазин на сайте не все товары выложил, нужно все выкладывать» and «магазин сделай с фильтрами слева,
 // как полноценная такая страница магазина … на мобилке … справа язычок … который бы фильтр открывал сайдбаром»).
+// The shop is the 3D game's (owner, 2026-12-11: «магазин должен быть тоже ток для 3д»): its server's API, data.api
+// (/api/g3d/; the old default /api/site/ when a page carries none) — its catalogue, its captains, its orders:
 //   1. GET  /api/site/shop            the whole catalogue now (prices are the server's) and the shop's mode;
 //   2. GET  /api/site/captain?name=…  her captain, level and what she cannot buy now, and why;
 //   3. POST /api/site/order           an order → the payment page (YooKassa, or the test mode's own page).
@@ -64,8 +66,9 @@
     err.hidden = !msg;
     if (pdOn()) { pdErr.textContent = msg || ''; pdErr.hidden = !msg; }
   };
+  const API = data.api || '/api/site/';
   const api = async (path, init) => {
-    const r = await fetch(path, { ...init, headers: { Accept: 'application/json', ...(init && init.body ? { 'Content-Type': 'application/json' } : {}) } });
+    const r = await fetch(path.replace(/^\/api\/site\//, API), { ...init, headers: { Accept: 'application/json', ...(init && init.body ? { 'Content-Type': 'application/json' } : {}) } });
     let body = null;
     try { body = await r.json(); } catch { body = null; }
     return { status: r.status, ok: r.ok, body: body || {} };
@@ -204,7 +207,9 @@
   /** A captain's face in the site's brass ring (site.js gtAvatar: the face in the hole's middle; owner, 2026-10-26).
    *  `src` her portrait's address (its file names the captain), `size` the box's side or none (the stylesheet's). */
   const capFace = (src, size, cls = '') => {
-    const id = (/portraits\/([\w-]+)\./.exec(src || '') || [])[1];
+    const id = (/portraits\/([\w-]+)\./.exec(src || '') || [])[1]
+      // (a 3D face — the avatar studio's photograph: its captain by the address the page gave her)
+      || Object.keys(data.cos.portraits || {}).find((k) => data.cos.portraits[k] === src);
     return window.gtAvatar({ src, fit: id && data.cos.fits ? data.cos.fits[id] : null, ring: data.cos.ring, size, cls });
   };
   const artOf = (x) => {

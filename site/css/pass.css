@@ -70,3 +70,5 @@
   .pp-miles { grid-template-columns: minmax(0, 1fr); }
   .pp-how .panel, .pp-tracks .panel, .pp-price { padding: 20px; }
 }
+/* the 100th tier's hull as the 3D client photographs her at sea (800×600): the whole figure, the words over its foot */
+.pp-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; }

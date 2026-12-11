@@ -10,38 +10,37 @@ import { metrikaTag } from '../../shared/src/metrika.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { UNITS, isElite } from '../../shared/src/data/army.ts';
-import { figureStandIn } from '../../shared/src/data/unitart.ts'; // docs/38 §2.4 B: an elite's figure until painted
+import { UNITS } from './g3d.ts'; // the 3D game's tables and pictures (owner, 2026-12-11: «больше никакого 2д»)
+import { MISSING, G3D, art3d, captainFace3d, shipChart3d, shipPhoto3d } from './g3d.ts';
 import type { UnitDef } from '../../shared/src/data/army.ts';
-import { BEAST_IDS, SEA_BEAST_IDS } from '../../shared/src/data/bestiary.ts';
-import { FACTION_KIND_IDS, FACTION_NAMES } from '../../shared/src/data/factionunits.ts';
-import { PREMIUM_BEAST_IDS, PREMIUM_NAMES } from '../../shared/src/data/premiumbeasts.ts';
-import { SHIP_BEAST_IDS, SHIP_BEAST_NAMES } from '../../shared/src/data/shipbeasts.ts';
-import { BOSS_UNIT_IDS, BOSS_UNIT_NAMES } from '../../shared/src/data/bossunits.ts';
-import { TITAN_IDS, TITAN_NAMES } from '../../shared/src/data/titans.ts';
-import { LAIRS } from '../../shared/src/data/lairs.ts';
-import { SHIP_CLASSES } from '../../shared/src/data/ships.ts';
+import { BEAST_IDS, SEA_BEAST_IDS } from './g3d.ts';
+import { FACTION_KIND_IDS, FACTION_NAMES } from './g3d.ts';
+import { PREMIUM_BEAST_IDS, PREMIUM_NAMES } from './g3d.ts';
+import { SHIP_BEAST_IDS, SHIP_BEAST_NAMES } from './g3d.ts';
+import { BOSS_UNIT_IDS, BOSS_UNIT_NAMES } from './g3d.ts';
+import { TITAN_IDS, TITAN_NAMES } from './g3d.ts';
+import { LAIRS } from './g3d.ts';
+import { SHIP_CLASSES } from './g3d.ts';
 import type { ShipClassId } from '../../shared/src/data/ships.ts';
-import { hullCard } from '../../shared/src/data/hullcard.ts';
-import { LEVEL_RANGE } from '../../shared/src/data/shiplevel.ts';
-import { CAPTAINS, CAPTAIN_IDS } from '../../shared/src/data/captains.ts';
-import { ORDER_IDS } from '../../shared/src/data/hero.ts';
-import { ARTIFACT_IDS } from '../../shared/src/data/artifacts.ts';
-import { FACTIONS } from '../../shared/src/data/factions.ts';
-import { FRAMES, PLATES, TITLES, TRAILS } from '../../shared/src/data/cosmetics.ts';
-import { WEB_ITEMS, WEB_SECS, WEB_TABS, WEB_TAB_NAMES } from '../../shared/src/data/webshop.ts';
-import { SHOP } from '../../shared/src/data/shop.ts';
-import { SPECIAL_ICON as WD_SPECIAL_ICON } from '../../shared/src/data/webdetail.ts';
+import { hullCard } from './g3d.ts';
+import { LEVEL_RANGE } from './g3d.ts';
+import { CAPTAINS, CAPTAIN_IDS } from './g3d.ts';
+import { ORDER_IDS } from './g3d.ts';
+import { ARTIFACT_IDS } from './g3d.ts';
+import { FACTIONS } from './g3d.ts';
+import { FRAMES, PLATES, TITLES, TRAILS } from './g3d.ts';
+import { WEB_ITEMS, WEB_SECS, WEB_TABS, WEB_TAB_NAMES } from './g3d.ts';
+import { SHOP } from './g3d.ts';
+import { SPECIAL_ICON as WD_SPECIAL_ICON } from './g3d.ts';
 import { fitStage } from '../../shared/src/data/framefit.ts';
 import { avatarHtml, faceFit, ringFit } from '../../shared/src/data/portraitfit.ts';
 import { DOC_IDS, DOC_TITLES, EDITION, LEGAL, REQUISITES, SELLER } from './legal.ts';
 import type { DocId } from './legal.ts';
-import { EN as ARMY_EN, RU as ARMY_RU } from '../../client/src/lang/ui/army.ts';
-import { DATA_RU } from '../../client/src/lang/data.ts';
+import { ARMY_EN, ARMY_RU, DATA_RU } from './g3d.ts';
 import { typo } from './typo.ts';
-import { CHALLENGES, MILESTONES, PASS_PRICES, PASS_SHIP, SUPER_TIERS, passBounds, passFullHours, passModel, passSeason, passSeasonAt } from '../../shared/src/data/seasonpass.ts';
+import { CHALLENGES, MILESTONES, PASS_PRICES, PASS_SHIP, SUPER_TIERS, passBounds, passFullHours, passModel, passSeason, passSeasonAt } from './g3d.ts';
 import type { PassReward, PassProductId } from '../../shared/src/data/seasonpass.ts';
-import { passLine } from '../../shared/src/data/passlines.ts';
+import { passLine } from './g3d.ts';
 import { guideSite } from './guide.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -62,7 +61,8 @@ const NC = (n: number) => plural(n, 'существо', 'существа', 'с�
 
 // ------------------------------------------------------------------------------------------------ art
 
-const asset = (id: string): string | null => (MANIFEST.assets[id] ? `/assets/${MANIFEST.assets[id].local}` : null);
+/** A picture by its manifest id as the 3D client shows it (tools/site/g3d.ts): a figure's photograph, a hull at sea, an icon. */
+const asset = (id: string): string | null => art3d(id);
 const img = (src: string | null, alt: string, cls = '', lazy = true, extra = '') =>
   src ? `<img src="${src}" alt="${esc(alt)}"${cls ? ` class="${cls}"` : ''}${lazy ? ' loading="lazy" decoding="async"' : ''}${extra}>` : '';
 const K = (p: string) => `/site/img/${p}.webp`;
@@ -119,8 +119,9 @@ const CREATURES: Creature[] = (Object.keys(UNITS) as string[]).map((id) => {
   return {
     id, u, group: groupOf(id), roster: (u as { roster?: string }).roster, name, note,
     // (an elite not painted yet: the upgraded kind of its tier stands in, as in the game)
-    figure: asset(`unit.${id}`) ?? (isElite(id) ? asset(`unit.${figureStandIn(id, (k) => !!asset(`unit.${k}`))}`) : null) ?? asset(u.art),
-    poses: ['', '_b', '_atk', '_hit'].map((f) => asset(`unit.${id}${f}`)).filter((x): x is string => !!x),
+    // (the avatar studio's photograph of the figure the 3D boarding fight stands for it: one picture, no poses)
+    figure: asset(`unit.${id}`),
+    poses: [asset(`unit.${id}`)].filter((x): x is string => !!x),
     lairs: lairsOf(id),
   };
 });
@@ -284,7 +285,7 @@ const sectionHead = (kicker: string, title: string, lang: Lang, lead = '') =>
 function creatureCard(c: Creature, lang: Lang, href: string): string {
   const g = GROUPS[c.group];
   return `<a class="ccard reveal" href="${href}" style="--tint:${g.color}" data-group="${c.group}" data-tier="${c.u.tier}" data-name="${esc((c.name[0] + ' ' + c.name[1]).toLowerCase())}">
-<span class="ccard-art">${img(c.figure, L(lang, c.name))}</span>
+<span class="ccard-art">${img(c.figure, L(lang, c.name), 'ph3d')}</span>
 <span class="tier-coin" title="${u('tier', lang)} ${c.u.tier}">${c.u.tier}</span>
 <span class="ccard-body"><span class="ccard-name">${esc(L(lang, c.name))}</span><span class="ccard-grp"><img src="${K(g.icon)}" alt="" width="16" height="16" loading="lazy">${esc(c.roster ? L(lang, rosterName(c.roster)) : L(lang, g.name))}</span>
 <span class="ccard-stats"><span title="${u('atk', lang)}">⚔ ${c.u.atk}</span><span title="${u('def', lang)}">⛨ ${c.u.def}</span><span title="${u('hp', lang)}">❤ ${c.u.hp}</span></span></span></a>`;
@@ -301,7 +302,7 @@ const FEATURES: { icon: string; art: string; title: Tr; text: Tr }[] = [
   { icon: 'ico/world', art: K('hero/sea'), title: ['A living sea in real time', 'Живое море в реальном времени'], text: ['Lairs and guards, roaming beasts and drifting wrecks, patrols and traders, storms and the Grail: the sea is an adventure map where everyone sails at once.', 'Логова и стражи, бродячие звери и дрейфующие обломки, патрули и торговцы, штормы и Грааль: море — карта приключений, по которой все плывут одновременно.'] },
   { icon: 'ico/cannon', art: K('hero/home'), title: ['Broadside against broadside', 'Борт против борта'], text: ['Naval fights are real-time: wind, sails and the turn of the hull, round, chain and grape shot. Every volley thins the enemy’s crew before the boarding.', 'Морской бой идёт в реальном времени: ветер, паруса и разворот корпуса, ядра, книппели и картечь. Каждый залп редеет команду врага ещё до абордажа.'] },
   { icon: 'ico/island', art: K('hero/island'), title: ['Your own island-town', 'Свой остров-город'], text: ['Claim an island and build it up like a castle of Heroes: a town hall, a keep, a market, seven dwellings, a shipyard and guns, each up to the fifth level.', 'Займите остров и отстройте его, как замок из «Героев»: ратуша, крепость, рынок, семь жилищ, верфь и батареи — каждая постройка до пятого уровня.'] },
-  { icon: 'ico/ships', art: asset('bg.deck_man_o_war') ?? K('hero/home'), title: ['A fleet of 90+ hulls', 'Флот из 90+ корпусов'], text: ['From a fishing ketch to a man-o’-war, ten ranks of ships, rebuilds and modules, cannons by calibre, rare premium hulls with their own companions.', 'От рыбацкого кеча до линейного корабля: десять рангов, перестройки и модули, пушки по калибрам, редкие премиум-корпуса со своими спутниками.'] },
+  { icon: 'ico/ships', art: K('hero/home'), title: ['A fleet of 90+ hulls', 'Флот из 90+ корпусов'], text: ['From a fishing ketch to a man-o’-war, ten ranks of ships, rebuilds and modules, cannons by calibre, rare premium hulls with their own companions.', 'От рыбацкого кеча до линейного корабля: десять рангов, перестройки и модули, пушки по калибрам, редкие премиум-корпуса со своими спутниками.'] },
   { icon: 'ico/hot', art: K('hero/cabin'), title: ['The endgame of the Throne', 'Эндгейм «Престол»'], text: ['Zone bosses for fleets of captains, the Seals of the Deep, the Colosseum, contracts of the Admiralty, guild wars and the glory ranks beyond level 60.', 'Боссы морских зон для флотилий капитанов, Печати глубин, Колизей, контракты Адмиралтейства, войны гильдий и ранги славы после 60-го уровня.'] },
 ];
 
@@ -331,7 +332,7 @@ function home(lang: Lang): string {
 <section class="wrap sec">${sectionHead(lang === 'ru' ? 'Капитаны' : 'Captains', lang === 'ru' ? 'Выберите, кто встанет у штурвала' : 'Choose who takes the wheel', lang)}
 <div class="capstrip">${CAPTAIN_IDS.map((id) => capMini(id, lang)).join('')}</div></section>
 <section class="cta-band reveal"><div class="wrap cta-in"><img src="${K('brand/wheel')}" alt="" width="120" height="120" class="spin" loading="lazy"><div><h2>${T(lang === 'ru' ? 'Поднимайте якорь' : 'Weigh anchor', lang)}</h2><p>${T(lang === 'ru' ? 'Играйте в браузере на компьютере и телефоне или прямо в Telegram — без установки.' : 'Play in the browser on a computer or a phone, or right inside Telegram — nothing to install.', lang)}</p></div>
-<div class="hero-cta"><a class="btn-gold lg" href="/__version/new">${u('play3d', lang)}</a><a class="btn-oak lg" href="/__version/old">${u('playOld', lang)}</a>${vkBtn(lang, 'lg')}<a class="btn-oak" href="/site/forum/">${u('forum', lang)}</a></div></div></section>`;
+<div class="hero-cta"><a class="btn-gold lg" href="/__version/new">${u('play3d', lang)}</a>${vkBtn(lang, 'lg')}<a class="btn-oak" href="/site/forum/">${u('forum', lang)}</a></div></div></section>`;
   return page(lang, {
     path: '', active: 'home', title: lang === 'ru' ? 'GRAVETIDE — пиратские «Герои» в море Pirate Gothic' : 'GRAVETIDE — pirate Heroes on a Pirate Gothic sea',
     desc: lang === 'ru' ? 'Онлайн-песочница про пиратов: корабль — армия, капитан — герой, абордаж — пошаговая битва на гексах.' : 'An online pirate sandbox: a ship is an army, a captain is a hero, boarding is a turn-based hex battle.',
@@ -367,7 +368,7 @@ function creaturePage(c: Creature, lang: Lang): string {
   // Its idle pose and the breath after it at one height (owner, 2026-10-21; shared/src/data/framefit.ts).
   const fit = asset(`unit.${c.id}`) && asset(`unit.${c.id}_b`) ? fitStage(`unit.${c.id}`, `unit.${c.id}_b`) : null;
   const body = `<section class="wrap sec"><div class="cdet" style="--tint:${g.color}">
-<div class="cdet-art reveal"><div class="stage${fit ? ' fitbox' : ''}">${fit ? `<span class="fitstage" style="--r:${fit.ar}">${[fit.a, fit.b].map((q, i) => `<img src="${c.poses[i]}" alt="${i ? '' : esc(L(lang, c.name))}" class="pose p${i}" style="left:${q[0]}%;top:${q[1]}%;width:${q[2]}%;height:${q[3]}%"${i ? ' aria-hidden="true"' : ''}>`).join('')}</span>` : c.poses.length > 1 ? c.poses.slice(0, 2).map((p, i) => `<img src="${p}" alt="${i ? '' : esc(L(lang, c.name))}" class="pose p${i}"${i ? ' aria-hidden="true"' : ''}>`).join('') : img(c.figure, L(lang, c.name), 'pose p0', false)}</div>
+<div class="cdet-art reveal"><div class="stage${fit ? ' fitbox' : ''}">${fit ? `<span class="fitstage" style="--r:${fit.ar}">${[fit.a, fit.b].map((q, i) => `<img src="${c.poses[i]}" alt="${i ? '' : esc(L(lang, c.name))}" class="pose p${i}" style="left:${q[0]}%;top:${q[1]}%;width:${q[2]}%;height:${q[3]}%"${i ? ' aria-hidden="true"' : ''}>`).join('')}</span>` : c.poses.length > 1 ? c.poses.slice(0, 2).map((p, i) => `<img src="${p}" alt="${i ? '' : esc(L(lang, c.name))}" class="pose p${i}"${i ? ' aria-hidden="true"' : ''}>`).join('') : img(c.figure, L(lang, c.name), 'pose p0 ph3d', false)}</div>
 ${c.poses.length > 2 ? `<div class="poses"><span>${u('poses', lang)}</span>${c.poses.map((p) => `<img src="${p}" alt="" loading="lazy">`).join('')}</div>` : ''}</div>
 <div class="cdet-info reveal"><p class="kicker"><img src="${K(g.icon)}" alt="" width="18" height="18"> ${esc(c.roster ? L(lang, rosterName(c.roster)) : L(lang, g.name))}</p>
 ${L(lang, c.note) ? `<p class="lore">${T(L(lang, c.note), lang)}</p>` : ''}
@@ -386,8 +387,12 @@ const capRu = (id: string, k: string, en: string) => DATA_RU[`captains.CAPTAINS.
 /** A captain's face in the site's brass porthole (owner, 2026-10-26: «все лица должны находиться четко во фрейме»):
  *  shared/src/data/portraitfit.ts — the face in the hole's middle, the ring and the portrait one box. */
 const SITE_RING = '/site/img/ui/ring_round.webp';
+/** A 3D face in a round hole (the rating's fit, site/js/rating.js): the photograph a little larger, its top at the hole's. */
+const FACE3D = { size: '112% auto', pos: '50% 0%' };
 const capAv = (id: string, name: string, cls: string): string =>
-  avatarHtml({ face: id, url: asset(`portrait.${id}`), ring: 'site', ringUrl: SITE_RING, stock: 'site', cls, attrs: `role="img" aria-label="${esc(name)}"` });
+  avatarHtml({ face: id, url: captainFace3d(id), ring: 'site', ringUrl: SITE_RING, stock: 'site', cls, attrs: `role="img" aria-label="${esc(name)}"` })
+    // (the 3D avatar studio's photograph: a little larger than the hole, its top at the hole's — as the rating lays it)
+    .replace(/background-size:[^;"]+;background-position:[^;"]+/, `background-size:${FACE3D.size};background-position:${FACE3D.pos}`);
 function capMini(id: string, lang: Lang): string {
   const c = (CAPTAINS as Record<string, { name: string; archetype: string }>)[id];
   return `<a class="cap reveal" href="${root(lang)}captains/#${id}">${capAv(id, c.name, 'cap-ring')}<b>${esc(lang === 'ru' ? capRu(id, 'name', c.name) : c.name)}</b><i>${esc(lang === 'ru' ? capRu(id, 'archetype', c.archetype) : c.archetype)}</i></a>`;
@@ -427,7 +432,7 @@ function ships(lang: Lang): string {
     const st = (k: string) => h.stats.find((x) => x.k === k)!;
     const mini = (label: string, v: string | number, cls = '') => `<div class="stat${cls ? ` ${cls}` : ''}"><span>${label}</span><b>${v}</b></div>`;
     const crew = `${st('crew').lo} / ${st('hammocks').text}`;
-    return `<article class="ship panel reveal${s.premium ? ' prem' : ''}" id="${s.id}" data-list="${h.list}" data-rank="${h.levels[0] * 100 + h.tier}" data-hold="${st('hold').lo}" data-speed="${st('speed').lo}"><div class="ship-art">${img(asset(s.sprite), h.name)}</div><div class="ship-txt">
+    return `<article class="ship panel reveal${s.premium ? ' prem' : ''}" id="${s.id}" data-list="${h.list}" data-rank="${h.levels[0] * 100 + h.tier}" data-hold="${st('hold').lo}" data-speed="${st('speed').lo}"><div class="ship-art">${img(shipPhoto3d(s.id) ?? asset(s.sprite), h.name, 'ph3d')}</div><div class="ship-txt">
 <h3>${esc(h.name)}${s.premium ? ` <span class="badge gold">${u('premium', lang)}</span>` : ''}</h3><p class="ship-tags"><span class="tag t-${h.list}">${esc(h.listName)}</span><span class="role">${esc(h.roleName)}</span></p><p class="muted">${T(h.flavour, lang)}</p>
 <div class="stats mini">${mini(u('rank', lang), h.levelText)}${mini(fu('hold', lang), st('hold').text, 'hold')}${mini(u('hull', lang), st('hull').text)}${mini(u('speed', lang), st('speed').text)}${mini(u('guns', lang), h.guns.perSide)}${mini(fu('hammocks', lang), crew)}${mini(fu('slots', lang), st('slots').text)}${mini(fu('turn', lang), st('turn').text)}${mini(fu('calibre', lang), `${h.guns.maxLb} ${lang === 'ru' ? 'фн' : 'pdr'}`)}${mini(fu('cap', lang), fu('lv', lang, { n: h.captainLevel }))}</div>
 <p class="ship-buy"><b>${esc(h.price.text)}</b> · ${esc(h.sold.text)}</p>
@@ -450,7 +455,11 @@ function ships(lang: Lang): string {
 
 /** The pictures the rating's and the shop's scripts draw with: the captains' portraits, the plates and frames other
  *  captains see (shared/src/data/cosmetics.ts), the catalogue's art — the game's own, from the manifest. */
-const portraitOf = (id: string) => asset(`portrait.${id}`);
+const portraitOf = (id: string) => captainFace3d(id);
+/** The shop sells the 3D game's goods to its captains: its server's site API (nginx sends /api/g3d/ to it). */
+const SHOP_API = '/api/g3d/';
+/** Into the 3D game (the header's «Играть в 3D»). */
+const PLAY_3D = '/__version/new';
 const capNames = (lang: Lang): Record<string, string> =>
   Object.fromEntries(CAPTAIN_IDS.map((id) => [id, lang === 'ru' ? capRu(id, 'name', (CAPTAINS as Record<string, { name: string }>)[id].name) : (CAPTAINS as Record<string, { name: string }>)[id].name]));
 /** The avatars the pages' scripts draw (site.js gtAvatar, the same markup as shared/src/data/portraitfit.ts avatarHtml):
@@ -475,7 +484,7 @@ function cosData(lang: Lang) {
     frames: Object.fromEntries(FRAMES.map((f) => [f.id, { url: asset(`cos.frame_${f.id}`), ...ringFit(f.id, 'site') }])),
     ...av,
     // (the photograph a little larger than the hole, its top at the hole's: the face in the hole's middle, the hat whole)
-    fits: Object.fromEntries(CAPTAIN_IDS.map((id) => [id, { size: '112% auto', pos: '50% 0%' }])),
+    fits: Object.fromEntries(CAPTAIN_IDS.map((id) => [id, FACE3D])),
     titles: Object.fromEntries(TITLES.map((t) => [t.id, L(lang, t.name)])),
   };
 }
@@ -653,9 +662,10 @@ const nb = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
  *  (shared/src/data/cosmetics.ts TRAILS → client/src/render/cosdraw.ts; site/js/trails.js ports it). */
 function seaData() {
   const hulls = (Object.values(SHIP_CLASSES) as unknown as { id: string; list?: string; tier: number; sprite: string; length: number; beam: number; maxSpeed: number }[])
-    .filter((s) => s.list && s.tier <= 6 && asset(s.sprite))
-    .map((s) => ({ src: asset(s.sprite), len: s.length, beam: s.beam, v: s.maxSpeed }));
-  return { tex: asset('tex.ocean'), hulls, trails: Object.fromEntries(TRAILS.map((t) => [t.id, { c: t.c, size: t.size, life: t.life, rise: t.rise, glow: t.glow }])) };
+    .filter((s) => s.list && s.tier <= 6 && shipChart3d(s.id))
+    // (the 3D client's own top-down copy of each hull, as its chart draws her; the sea a plain deep, no painted texture)
+    .map((s) => ({ src: shipChart3d(s.id), len: s.length, beam: s.beam, v: s.maxSpeed }));
+  return { tex: null, hulls, trails: Object.fromEntries(TRAILS.map((t) => [t.id, { c: t.c, size: t.size, life: t.life, rise: t.rise, glow: t.glow }])) };
 }
 
 function shop(lang: Lang): string {
@@ -673,7 +683,7 @@ ${WEB_TABS.map((id) => cat(id, L(lang, WEB_TAB_NAMES[id])) + (id === 'cos' ? `<d
     : `By pressing «Pay» you accept the <a href="${r}offer/" target="_blank">public offer</a>, the <a href="${r}terms/" target="_blank">terms of use</a> and the <a href="${r}refunds/" target="_blank">refund terms</a> and give your <a href="${r}consent/" target="_blank">consent to data processing</a> under the <a href="${r}privacy/" target="_blank">privacy policy</a>.`;
   // «Сезонная карта» (owner, 2026-10-30): its banner over the shop, to its page and its own shelf
   const sp = passSeason(passSeasonAt(Date.now()));
-  const spBanner = `<a class="shop-pass panel" href="${r}pass/"><img src="${asset('ship.' + PASS_SHIP) ?? ''}" alt="" width="160" height="90" loading="lazy"><span><b>${ru ? 'Сезонная карта' : 'Season card'} · «${esc(L(lang, sp.name))}»</b><small>${ru ? `100 ступеней наград · Премиум-пропуск ${nb(PASS_PRICES.pass_premium.rub)} ₽ · Суперпропуск ${nb(PASS_PRICES.pass_super.rub)} ₽` : `100 tiers of rewards · Premium Pass ${nb(PASS_PRICES.pass_premium.rub)} ₽ · Super Pass ${nb(PASS_PRICES.pass_super.rub)} ₽`}</small></span><i class="btn-oak sm">${ru ? 'Подробнее' : 'Learn more'}</i></a>`;
+  const spBanner = `<a class="shop-pass panel" href="${r}pass/"><img class="ph3d" src="${asset('ship.' + PASS_SHIP) ?? ''}" alt="" width="120" height="90" loading="lazy"><span><b>${ru ? 'Сезонная карта' : 'Season card'} · «${esc(L(lang, sp.name))}»</b><small>${ru ? `100 ступеней наград · Премиум-пропуск ${nb(PASS_PRICES.pass_premium.rub)} ₽ · Суперпропуск ${nb(PASS_PRICES.pass_super.rub)} ₽` : `100 tiers of rewards · Premium Pass ${nb(PASS_PRICES.pass_premium.rub)} ₽ · Super Pass ${nb(PASS_PRICES.pass_super.rub)} ₽`}</small></span><i class="btn-oak sm">${ru ? 'Подробнее' : 'Learn more'}</i></a>`;
   const body = `<section class="wrap sec shop" id="shop">
 ${spBanner}
 <p class="shop-mode" role="note" hidden></p>
@@ -711,7 +721,7 @@ ${spBanner}
 <div class="st-confirm" role="dialog" aria-modal="true" aria-labelledby="st-confirm-h" hidden><div class="st-confirm-in panel"><h3 id="st-confirm-h">${t('confirm')}</h3><div class="st-confirm-what"></div>
 <div class="st-confirm-act"><button type="button" class="btn-oak sm" data-cancel>${t('cancel')}</button><button type="button" class="btn-gold sm" data-pay></button></div><p class="shop-legal muted">${legalLine}</p></div></div>
 </section>
-${dataTag('shop-data', { lang, t: tr(SHOP_T), art, tabs: WEB_TABS.map((id) => ({ id, name: L(lang, WEB_TAB_NAMES[id]) })), secs: Object.fromEntries(Object.entries(WEB_SECS).map(([k, v]) => [k, L(lang, v)])), subs: Object.fromEntries(COS_SUBS.map((s) => [s, L(lang, COS_SUB_NAMES[s])])), cos: { portraits: Object.fromEntries(CAPTAIN_IDS.map((id) => [id, portraitOf(id)])), names: capNames(lang), ...avatarData() }, coin: K('ico/doubloon'), sea: seaData() })}`;
+${dataTag('shop-data', { lang, t: tr(SHOP_T), art, tabs: WEB_TABS.map((id) => ({ id, name: L(lang, WEB_TAB_NAMES[id]) })), secs: Object.fromEntries(Object.entries(WEB_SECS).map(([k, v]) => [k, L(lang, v)])), subs: Object.fromEntries(COS_SUBS.map((s) => [s, L(lang, COS_SUB_NAMES[s])])), cos: { portraits: Object.fromEntries(CAPTAIN_IDS.map((id) => [id, portraitOf(id)])), names: capNames(lang), ...avatarData(), fits: Object.fromEntries(CAPTAIN_IDS.map((id) => [id, FACE3D])) }, coin: K('ico/doubloon'), sea: seaData(), api: SHOP_API })}`;
   return page(lang, {
     path: 'shop/', active: 'shop', title: ru ? 'Магазин GRAVETIDE — дублоны, корабли, существа, косметика' : 'GRAVETIDE Shop — doubloons, ships, creatures, cosmetics',
     desc: ru ? 'Всё из премиум-лавки игры: дублоны, капитаны, корабли, существа, ускорители, наборы, косметика и акции. Введите ник, выберите товар и оплатите.' : 'Everything of the game’s premium shop: doubloons, captains, ships, creatures, boosters, supplies, cosmetics and offers. Enter the name, choose, pay.',
@@ -768,14 +778,14 @@ function passPage(lang: Lang): string {
   const ship = SHIP_CLASSES[PASS_SHIP];
   const shipName = ru ? DATA_RU[`ships.SHIP_CLASSES.${PASS_SHIP}.name`] ?? ship.name : ship.name;
   const callers = ship.premium?.beasts?.[0]?.n ?? 0;
-  const deck = asset(`bg.deck_${PASS_SHIP}`);
-  const frame = avatarHtml({ face: 'corsair', url: asset('portrait.corsair'), ring: 'frame.abyss', ringUrl: asset('cos.frame_abyss'), stock: 'site', size: '180px', attrs: `role="img" aria-label="${esc(ru ? 'Рамка «Бездна»' : 'The Abyssal frame')}"` });
+  const frame = avatarHtml({ face: 'corsair', url: captainFace3d('corsair'), ring: 'frame.abyss', ringUrl: asset('cos.frame_abyss'), stock: 'site', size: '180px', attrs: `role="img" aria-label="${esc(ru ? 'Рамка «Бездна»' : 'The Abyssal frame')}"` })
+    .replace(/background-size:[^;"]+;background-position:[^;"]+/, `background-size:${FACE3D.size};background-position:${FACE3D.pos}`);
   const price = (id: PassProductId, lines: string[], best = false) => {
     const p = PASS_PRICES[id];
     return `<article class="pp-price panel reveal${best ? ' best' : ''}">${best ? `<span class="pp-tag">${ru ? 'Выгоднее всего' : 'Best value'}</span>` : ''}<h3>${esc(L(lang, p.name))}</h3>
 <p class="pp-rub"><b>${nb(p.rub)}</b> ₽</p><p class="pp-alt muted">${ru ? `В Telegram — ${nb(p.stars)} ⭐ · во ВКонтакте — ${plural(p.votes, 'голос', 'голоса', 'голосов')}` : `In Telegram ${nb(p.stars)} ⭐ · in VK ${p.votes} votes`}</p>
 <ul>${lines.map((x) => `<li>${T(x, lang)}</li>`).join('')}</ul>
-<div class="pp-buy"><a class="btn-gold sm" href="${r}shop/?cat=pass">${ru ? 'Купить на сайте' : 'Buy on the site'}</a><a class="btn-oak sm" href="/play">${ru ? 'Купить в игре' : 'Buy in the game'}</a></div></article>`;
+<div class="pp-buy"><a class="btn-gold sm" href="${r}shop/?cat=pass">${ru ? 'Купить на сайте' : 'Buy on the site'}</a><a class="btn-oak sm" href="${PLAY_3D}">${ru ? 'Купить в игре' : 'Buy in the game'}</a></div></article>`;
   };
   const miles = MILESTONES.map((t) => `<article class="pp-mile panel reveal${t === 100 ? ' top' : ''}"><p class="pp-mile-t"><span>${t}</span>${ru ? 'ступень' : 'tier'}</p><ul>${s.tiers[t - 1].premium.map((rw) => line(rw)).join('')}</ul></article>`).join('');
   const srcs = PASS_SRC.map((x) => { const src = asset(x.icon); return `<li>${src ? `<img src="${src}" alt="" loading="lazy">` : ''}<span>${esc(L(lang, x.name))}</span></li>`; }).join('');
@@ -794,7 +804,7 @@ function passPage(lang: Lang): string {
 <section class="wrap sec">${sectionHead(ru ? 'Каждые 20 ступеней' : 'Every 20 tiers', ru ? 'Большие награды премиум-дорожки' : 'The great rewards of the premium track', lang, ru ? 'Бойцы 4–5 уровня приходят подарочным отрядом: они сражаются и учатся, но павших не восполнить — сила, а не победа за деньги.' : 'Men of tier 4–5 come as a gift stack: they fight and learn, but their losses are never made good — strength, not a win bought.')}
 <div class="pp-miles">${miles}</div></section>
 <section class="sec band"><div class="wrap pp-show">
-<figure class="pp-ship panel reveal">${deck ? `<img class="pp-deck" src="${deck}" alt="" loading="lazy">` : ''}${img(asset(ship.sprite), shipName, 'pp-hull')}<figcaption><p class="kicker">${ru ? '100-я ступень' : 'Tier 100'}</p><h3>${esc(shipName)}</h3><p>${T(ru ? `Штормовой фрегат ⚓7: ранг ${ship.tier}, ${ship.gunPortsPerSide} пушек на борт, свои ${callers} заклинателей бурь. За дублоны его больше не купить — только сезонная карта.` : `A ⚓7 storm frigate: rank ${ship.tier}, ${ship.gunPortsPerSide} guns a side, her own ${callers} storm callers. No longer sold for doubloons — the season card alone.`, lang)}</p></figcaption></figure>
+<figure class="pp-ship panel reveal">${img(asset(ship.sprite), shipName, 'pp-photo')}<figcaption><p class="kicker">${ru ? '100-я ступень' : 'Tier 100'}</p><h3>${esc(shipName)}</h3><p>${T(ru ? `Штормовой фрегат ⚓7: ранг ${ship.tier}, ${ship.gunPortsPerSide} пушек на борт, свои ${callers} заклинателей бурь. За дублоны его больше не купить — только сезонная карта.` : `A ⚓7 storm frigate: rank ${ship.tier}, ${ship.gunPortsPerSide} guns a side, her own ${callers} storm callers. No longer sold for doubloons — the season card alone.`, lang)}</p></figcaption></figure>
 <figure class="pp-frame panel reveal">${frame}<figcaption><p class="kicker">${ru ? 'Только в Суперпропуске' : 'Super Pass only'}</p><h3>${ru ? 'Рамка «Бездна»' : 'The Abyssal frame'}</h3><p>${T(ru ? 'Легендарная рамка вокруг портрета — в чате, в карточке и в рейтингах. Больше нигде не продаётся.' : 'A legendary frame round your portrait — in the chat, on your card and on the boards. Sold nowhere else.', lang)}</p></figcaption></figure>
 </div></section>
 <section class="wrap sec">${sectionHead(ru ? 'Цены' : 'Prices', ru ? 'Пропуск на сезон' : 'A pass for the season', lang)}
@@ -805,7 +815,7 @@ ${price('pass_upgrade', ru ? ['Для тех, у кого уже есть Пре
   return page(lang, {
     path: 'pass/', active: 'pass', title: ru ? `Сезонная карта GRAVETIDE — «${s.name[1]}»` : `GRAVETIDE Season card — ${s.name[0]}`,
     desc: ru ? 'Сезонная карта: 100 ступеней наград за два месяца, бесплатная и премиум-дорожки, корабль ⚓7 на 100-й ступени и рамка «Бездна» в Суперпропуске.' : 'The season card: 100 tiers of rewards in two months, the free and the premium tracks, a ⚓7 ship at tier 100 and the Abyssal frame with the Super Pass.',
-    hero: { img: deck ?? K('hero/sea'), kicker: ru ? `Сезон ${n}` : `Season ${n}`, title: ru ? 'Сезонная карта' : 'Season card', lead: L(lang, s.theme) },
+    hero: { img: K('hero/sea'), kicker: ru ? `Сезон ${n}` : `Season ${n}`, title: ru ? 'Сезонная карта' : 'Season card', lead: L(lang, s.theme) },
     body, css: '/site/css/pass.css',
   });
 }
@@ -883,3 +893,4 @@ for (const lang of ['ru', 'en'] as Lang[]) {
   console.log(`sitemap: ${urls.length} addresses`);
 }
 console.log(`site: ${n} pages, ${CREATURES.length} creatures`);
+if (MISSING.size) console.log(`the 3D client has no picture of ${MISSING.size} (none shown): ${[...MISSING].sort().join(' ')}`);
