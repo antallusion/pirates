@@ -118,3 +118,6 @@
   .slide figcaption { font-size: 16px; padding: 12px 16px; }
   .gresults a { flex-wrap: wrap; }
 }
+/* an article of the book: its section's photograph of the 3D client over the steps (tools/site/guide.ts articleArt) */
+.gart-art { margin: 0 auto 28px; max-width: 960px; border-radius: var(--r, 16px); overflow: hidden; border: 1px solid var(--line); background: #0a0e18; }
+.gart-art img { display: block; width: 100%; height: auto; }
