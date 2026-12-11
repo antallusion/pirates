@@ -138,7 +138,9 @@ export function art3d(id: string | null | undefined): string | null {
     if (/_(?:b|atk|hit)$/.test(name)) return null;
   }
   if (kind === 'ship') { const p = shipPhoto3d(name) ?? shipPhoto3d(SPRITE_CLASS.get(id) ?? ''); if (p) return p; }
-  if (kind === 'monster') { const p = shipPhoto3d(name) ?? beastFace(name); if (p) return p; }
+  // (the zone bosses with no 3D figure: their paintings, 2026-12-11 — gravetide-3d assets/ui/bosses)
+  if (kind === 'monster') { const p = shipPhoto3d(name) ?? beastFace(name) ?? (has(`ui/bosses/${name}.webp`) ? `${G3D}ui/bosses/${name}.webp` : null); if (p) return p; }
+  if (kind === 'ui' && has(`ui/old/icons/ui_${name}.webp`)) return `${G3D}ui/old/icons/ui_${name}.webp`;
   if (kind === 'portrait' && CAP_FIG[name]) return captainFace3d(name);
   for (const dir of OLD_DIR[kind] ?? []) if (has(`ui/old/${dir}/${name}.webp`)) return `${G3D}ui/old/${dir}/${name}.webp`;
   if (kind === 'icon') { const o = ownIcon3d(name); if (o) return o; }
