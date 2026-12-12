@@ -20,7 +20,7 @@ import { SHIP_BEAST_IDS, SHIP_BEAST_NAMES } from './g3d.ts';
 import { BOSS_UNIT_IDS, BOSS_UNIT_NAMES } from './g3d.ts';
 import { TITAN_IDS, TITAN_NAMES } from './g3d.ts';
 import { LAIRS } from './g3d.ts';
-import { SHIP_CLASSES } from './g3d.ts';
+import { townCost, SHIP_CLASSES } from './g3d.ts';
 import type { ShipClassId } from '../../shared/src/data/ships.ts';
 import { hullCard } from './g3d.ts';
 import { LEVEL_RANGE } from './g3d.ts';
@@ -230,15 +230,24 @@ function header(lang: Lang, active: string, path: string): string {
 const FILM = '/site/video/trailer';
 const FILM_TALL = '(max-aspect-ratio: 4/5)';
 const filmPreload = () =>
-  `<link rel="preload" as="image" type="image/avif" href="${FILM}-poster-v.avif" media="${FILM_TALL}" fetchpriority="high"><link rel="preload" as="image" type="image/avif" href="${FILM}-poster.avif" media="not all and ${FILM_TALL}" fetchpriority="high">`;
+  `<link rel="preload" as="image" type="image/avif" href="${FILM}-poster.avif" fetchpriority="high">`;
 const filmArt = () =>
-  `<div class="hero-art hero-film"><picture><source media="${FILM_TALL}" type="image/avif" srcset="${FILM}-poster-v.avif"><source media="${FILM_TALL}" srcset="${FILM}-poster-v.jpg"><source type="image/avif" srcset="${FILM}-poster.avif"><img src="${FILM}-poster.jpg" alt="" width="1280" height="720" fetchpriority="high"></picture>` +
-  `<video class="hero-vid" data-film="${FILM}" data-tall="${FILM_TALL}" muted loop playsinline autoplay preload="metadata" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video></div>`;
+  `<div class="hero-art hero-film"><picture><source type="image/avif" srcset="${FILM}-poster.avif"><img src="${FILM}-poster.jpg" alt="" width="1280" height="720" fetchpriority="high"></picture>` +
+  `<video class="voyage-vid" data-film="${FILM}" data-tall="${FILM_TALL}" muted loop playsinline preload="none" disablepictureinpicture disableremoteplayback aria-hidden="true" tabindex="-1"></video></div>`;
 
 function heroBlock(h: Hero, lang: Lang): string {
   return `<section class="hero${h.tall ? ' tall' : ''}${h.mini ? ' mini' : ''}">${h.film ? filmArt() : `<picture class="hero-art">${h.imgM ? `<source media="(max-width: 700px)" srcset="${h.imgM}">` : ''}<img src="${h.img}" alt="" fetchpriority="high"></picture>`}
 <div class="hero-in wrap"><p class="kicker">${T(h.kicker, lang)}</p><h1>${T(h.title, lang)}</h1>${h.lead ? `<p class="lead">${T(h.lead, lang)}</p>` : ''}
-${h.cta ? `<div class="hero-cta">${acctLinks(lang, 'lg')}${vkBtn(lang, 'lg acct-out')}<a class="btn-oak" href="https://t.me/gravetide_bot" target="_blank" rel="noopener">${u('tg', lang)}</a></div>` : ''}</div></section>`;
+${h.cta ? `<div class="voyage">
+<a class="btn-gold lg acct-out" href="${acct(lang)}?reg&amp;play">${lang==='ru'?'Начать плавание':'Start a voyage'}</a>
+<a class="btn-gold lg acct-in" href="${PLAY_3D}">${lang==='ru'?'Вернуться в море':'Return to sea'}</a>
+<a class="atlas" href="${root(lang)}ships/">${lang==='ru'?'Выбрать корабль':'Choose a ship'} <span aria-hidden="true">→</span></a>
+</div>
+<div class="harbour">
+<a class="acct-in" href="${acct(lang)}">${u('cabinet',lang)}</a>
+<a class="acct-out" data-vk href="${vkStart(lang)}">${lang==='ru'?'Через VK':'Via VK'}</a>
+<a href="https://t.me/gravetide_bot" target="_blank" rel="noopener">Telegram</a>
+<button id="motion" type="button" hidden>▷ ${lang==='ru'?'Оживить море':'Play scenery'}</button></div>` : ''}</div></section>`;
 }
 
 
@@ -287,7 +296,7 @@ function page(lang: Lang, o: { path: string; active: string; title: string; desc
 ${seoHead(lang, o)}
 ${metrikaTag({ webvisor: true })}
 ${o.hero.film ? filmPreload() : ''}<link rel="preload" href="/site/fonts/cormorantsc-700-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site/css/fonts.css"><link rel="stylesheet" href="/site/css/site.css">${o.css ? `<link rel="stylesheet" href="${o.css}">` : ''}</head>
+<link rel="stylesheet" href="/site/css/fonts.css"><link rel="stylesheet" href="/site/css/site.css">${['home','ships','captains'].includes(o.active)?'<link rel="stylesheet" href="/site/css/voyage.css?v=1212"><script defer src="/site/js/voyage.js?v=1212"></script>':''}${o.css ? `<link rel="stylesheet" href="${o.css}">` : ''}</head>
 <body class="pg-${o.active}">${header(lang, o.active, o.path)}
 <main>${heroBlock(o.hero, lang)}${o.body}</main>
 <footer class="ftr"><div class="wrap ftr-in"><img src="${K('brand/logo')}" alt="GRAVETIDE" width="110" height="88" loading="lazy">
@@ -332,6 +341,30 @@ const FEATURES: { icon: string; art: string; title: Tr; text: Tr }[] = [
  *  на новый трейлер» — the 1:31 trailer of 2026-11-01). */
 const TRAILER = 'nQ_FhgUIZow'; // (owner, 2026-12-11: «на главной поменяй видос на новый»)
 
+function islandPlan(lang: Lang): string {
+  const t=(ru:string,en:string)=>lang==='ru'?ru:en;
+  const cost=(id:'dw1'|'dw2', name:string)=>{
+    const c=townCost(id,1);
+    if(Object.keys(c.goods).some(k=>k!=='timber'))throw new Error('Review island plan materials');
+    return `<li data-silver="${c.silver}" data-timber="${c.goods.timber??0}"><b>${name}</b><span>${c.silver} ${t('серебра','silver')} · ${t('Древесина','Timber')} × ${c.goods.timber??0} · ${c.secs/60} ${t('мин','min')}</span></li>`;
+  };
+  return `<section class="wrap" id="island">
+  <div><p class="kicker">${t('Лоцманская книга','Pilot’s book')}</p><h2>${t('Первый остров','First island')}</h2>
+  <p>${t('Подойдите к свободному берегу и выберите «Занять». Первый остров бесплатный. Откройте остров клавишей I или через меню и постройте два здания по порядку.','Sail to a wild shore and choose Claim. Your first island is free. Open the island menu or press I and build these two buildings in order.')}</p>
+  <ol>${cost('dw1',t('Кубрик','Bunkhouse'))}${cost('dw2',t('Казарма морпехов','Marine Barracks'))}</ol>
+  <p>${t('Когда Казарма готова, наймите морпехов в порту. Ищите отметку «ваш остров».','Once the Barracks are ready, hire marines in a port. Look for “your island”.')}</p>
+  <div class="crew-links"><a href="${root(lang)}guide/g3d-isle.html">${t('Остров в 3D','Island in 3D')} ↗</a><a href="${root(lang)}guide/reference/building.html">${t('Все постройки','All buildings')} ↗</a></div></div>
+  <div class="ledger"><a class="isle-shot" href="/site/img/g3d/isle.webp"><img loading="lazy" src="/site/img/g3d/isle.webp" alt="${t('Постройки на острове в игре','Island buildings in the game')}"><span>${t('Увеличить','Enlarge')} ↗</span></a>
+  <dialog id="zoom" aria-label="${t('Окно строительства','Construction menu')}"><button type="button">${t('Вернуться к плану','Back to plan')}</button><div><img src="/site/img/g3d/isle.webp" loading="lazy" alt="${t('Цены Кубрика и Казармы в игре','Bunkhouse and Barracks prices in the game')}"></div></dialog>
+  <div class="stores" hidden><label>${t('Серебро','Silver')}<input id="silver" type="number" min="0" max="999999999" step="1" inputmode="numeric" value="150"></label>
+  <label>${t('Древесина','Timber')}<input id="timber" type="number" min="0" max="999999999" step="1" inputmode="numeric" value="10"></label>
+  <label><input id="built" type="checkbox"> ${t('Кубрик уже построен','Bunkhouse already built')}</label>
+  <output id="balance" role="status"></output>
+  <small>${t('Пример для первого уровня без ускорений и наград. Расчёт не меняет запасы в игре.','Level one estimate without boosts or rewards. This does not change your inventory.')}</small>
+  <div><button id="keep">${t('Сохранить план','Save plan')}</button> <button id="resume" hidden>${t('Открыть','Resume')}</button> <button id="forget" hidden>${t('Удалить','Delete')}</button></div>
+  <small id="saved" role="status"></small></div></div></section>`;
+}
+
 function home(lang: Lang): string {
   const pick = ['young_kraken', 'white_whale', 'crab_queen', 'sea_hydra', 'cloud_whale', 'wreck_titan', 'coral_colossus', 'deep_spawn', 'life_guard', 'mermaid']
     .map((id) => BY_ID.get(id)).filter((c): c is Creature => !!c && !!c.figure);
@@ -343,6 +376,7 @@ function home(lang: Lang): string {
   ];
   const body = `
 <section class="wrap statbar reveal">${stats.map(([n, t]) => `<div class="statbar-i"><b>${n}</b><span>${L(lang, t)}</span></div>`).join('')}</section>
+${islandPlan(lang)}
 <section class="wrap sec feats-head">${sectionHead(lang === 'ru' ? 'Чем живёт море' : 'What the sea is made of', lang === 'ru' ? 'Heroes of Might and Magic, только пиратская' : 'Heroes of Might and Magic, gone pirate', lang)}
 <div class="trailer reveal"><iframe src="https://www.youtube-nocookie.com/embed/${TRAILER}?rel=0" title="${lang === 'ru' ? 'GRAVETIDE — трейлер' : 'GRAVETIDE — trailer'}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></section>
 <section class="stack" aria-label="${lang === 'ru' ? 'Особенности игры' : 'Game features'}">${FEATURES.map((f, i) => `<article class="bnr${i % 2 ? ' flip' : ''}" style="z-index:${i + 1}"><div class="bnr-card"><img class="bnr-art" src="${f.art}" alt="" loading="${i ? 'lazy' : 'eager'}" decoding="async"><span class="bnr-shade"></span>
@@ -358,7 +392,7 @@ function home(lang: Lang): string {
   return page(lang, {
     path: '', active: 'home', title: lang === 'ru' ? 'GRAVETIDE — пиратские «Герои» в море Pirate Gothic' : 'GRAVETIDE — pirate Heroes on a Pirate Gothic sea',
     desc: lang === 'ru' ? 'Онлайн-песочница про пиратов: корабль — армия, капитан — герой, абордаж — пошаговая битва на гексах.' : 'An online pirate sandbox: a ship is an army, a captain is a hero, boarding is a turn-based hex battle.',
-    hero: { img: K('hero/home'), imgM: K('hero/home_m'), kicker: lang === 'ru' ? 'Онлайн-песочница · Pirate Gothic' : 'Online sandbox · Pirate Gothic', title: lang === 'ru' ? 'Море помнит каждого капитана' : 'The sea remembers every captain', lead: lang === 'ru' ? 'Соберите армию в трюме, отстройте остров, возьмите на абордаж флагман и поднимитесь на Престол глубин.' : 'Raise an army in your hold, build your island, board a flagship and climb to the Throne of the Deep.', cta: true, tall: true, film: true },
+    hero: { img: K('hero/home'), imgM: K('hero/home_m'), kicker: lang === 'ru' ? 'Онлайн-песочница · Pirate Gothic' : 'Online sandbox · Pirate Gothic', title: lang === 'ru' ? 'Поднять паруса' : 'Set sail', lead: lang === 'ru' ? 'Отстройте остров, соберите команду и возьмите вражеский флагман на абордаж.' : 'Build your island, recruit a crew and board an enemy flagship.', cta: true, tall: true, film: true },
     body,
   });
 }
@@ -421,14 +455,20 @@ function capMini(id: string, lang: Lang): string {
 }
 
 function captains(lang: Lang): string {
-  const body = `<section class="wrap sec caps">${CAPTAIN_IDS.map((id, i) => {
+  const body = `<nav id="crew" class="wrap" aria-label="${lang==='ru'?'Выбор капитана':'Choose a captain'}">${CAPTAIN_IDS.map(id=>{
+    const c=CAPTAINS[id];
+    const n=lang==='ru'?capRu(id,'name',c.name):c.name;
+    const role=lang==='ru'?capRu(id,'archetype',c.archetype):c.archetype;
+    return `<a href="#${id}"><span class="seal" aria-hidden="true">${esc(n.slice(0,1))}<img src="${captainFace3d(id)}" alt="" width="76" height="76"></span><b>${esc(n)}</b><small>${esc(role)}</small></a>`;
+  }).join('')}</nav><section class="wrap sec caps">${CAPTAIN_IDS.map((id, i) => {
     const c = CAPTAINS[id] as unknown as { name: string; epithet?: string; archetype: string; bio: string; playstyle: string; premium?: unknown; passive: { name: string; description: string }; abilities: { name: string; description: string }[] };
     const tr = (k: string, en: string) => (lang === 'ru' ? capRu(id, k, en) : en);
     return `<article class="capcard panel reveal${i % 2 ? ' flip' : ''}" id="${id}"><div class="capcard-art">${img(asset(`unit.hero_${id}`) ?? asset(`portrait.${id}`), c.name, 'fig')}${capAv(id, c.name, 'cap-ring big')}</div>
 <div class="capcard-txt"><p class="kicker">${esc(tr('archetype', c.archetype))}${c.premium ? ` · <span class="gold">${u('premium', lang)}</span>` : ''}</p><h2>${esc(tr('name', c.name))}</h2>${c.epithet ? `<p class="epithet">«${esc(tr('epithet', c.epithet))}»</p>` : ''}
-<p>${T(tr('bio', c.bio), lang)}</p><p class="muted">${T(tr('playstyle', c.playstyle), lang)}</p>
+<p class="muted">${T(tr('playstyle', c.playstyle), lang)}</p>
 <div class="passive"><span class="abil-ico"><img src="${asset(`icon.school_${id}`) ?? K('ico/star')}" alt="" width="48" height="48"></span><div><b>${esc(tr('passive.name', c.passive.name))}</b><span>${T(tr('passive.description', c.passive.description), lang)}</span></div></div>
-<ul class="abil">${c.abilities.map((a, k) => abil(asset(`icon.ab_${(a as { id?: string }).id}`), tr(`abilities.${k}.name`, a.name), tr(`abilities.${k}.description`, a.description), lang)).join('')}</ul></div></article>`;
+<details class="logbook"><summary>${lang==='ru'?'Биография и способности':'Story and abilities'}</summary><p>${T(tr('bio', c.bio), lang)}</p><ul class="abil">${c.abilities.map((a, k) => abil(asset(`icon.ab_${(a as { id?: string }).id}`), tr(`abilities.${k}.name`, a.name), tr(`abilities.${k}.description`, a.description), lang)).join('')}</ul></details>
+<div class="crew-links"><a href="#crew">${lang==='ru'?'Все капитаны':'All captains'}</a><a href="${root(lang)}ships/">${lang==='ru'?'Выбрать корабль':'Choose a ship'} →</a></div></div></article>`;
   }).join('')}</section>`;
   return page(lang, {
     path: 'captains/', active: 'captains', title: lang === 'ru' ? 'Капитаны GRAVETIDE' : 'GRAVETIDE Captains', desc: lang === 'ru' ? 'Шесть капитанов: история, особенность и способности каждого.' : 'Six captains: the story, the trait and the abilities of each.',
@@ -455,12 +495,24 @@ function ships(lang: Lang): string {
     const mini = (label: string, v: string | number, cls = '') => `<div class="stat${cls ? ` ${cls}` : ''}"><span>${label}</span><b>${v}</b></div>`;
     const crew = `${st('crew').lo} / ${st('hammocks').text}`;
     return `<article class="ship panel reveal${s.premium ? ' prem' : ''}" id="${s.id}" data-list="${h.list}" data-rank="${h.levels[0] * 100 + h.tier}" data-hold="${st('hold').lo}" data-speed="${st('speed').lo}"><div class="ship-art">${img(shipPhoto3d(s.id) ?? asset(s.sprite), h.name, 'ph3d')}</div><div class="ship-txt">
-<h3>${esc(h.name)}${s.premium ? ` <span class="badge gold">${u('premium', lang)}</span>` : ''}</h3><p class="ship-tags"><span class="tag t-${h.list}">${esc(h.listName)}</span><span class="role">${esc(h.roleName)}</span></p><p class="muted">${T(h.flavour, lang)}</p>
+<h3>${esc(h.name)}${s.premium ? ` <span class="badge gold">${u('premium', lang)}</span>` : ''}</h3><p class="ship-buy"><b>${esc(h.price.text)}</b> · ${esc(h.sold.text)}</p><p class="ship-tags"><span class="tag t-${h.list}">${esc(h.listName)}</span><span class="role">${esc(h.roleName)}</span></p><p class="muted">${T(h.flavour, lang)}</p>
 <div class="stats mini">${mini(u('rank', lang), h.levelText)}${mini(fu('hold', lang), st('hold').text, 'hold')}${mini(u('hull', lang), st('hull').text)}${mini(u('speed', lang), st('speed').text)}${mini(u('guns', lang), h.guns.perSide)}${mini(fu('hammocks', lang), crew)}${mini(fu('slots', lang), st('slots').text)}${mini(fu('turn', lang), st('turn').text)}${mini(fu('calibre', lang), `${h.guns.maxLb} ${lang === 'ru' ? 'фн' : 'pdr'}`)}${mini(fu('cap', lang), fu('lv', lang, { n: h.captainLevel }))}</div>
-<p class="ship-buy"><b>${esc(h.price.text)}</b> · ${esc(h.sold.text)}</p>
+
 <p class="trait"><img src="${K('ico/star')}" alt="" width="18" height="18"><b>${esc(h.traits[0].name)}.</b> ${T(h.traits[0].text, lang)}</p></div></article>`;
   };
-  const tools = `<div class="wrap fleet-tools"><div class="filters" role="toolbar"><button class="chip on" data-fl="">${u('all', lang)} <i>${all.filter((s) => s.list).length}</i></button>${Object.keys(LISTS).map((k) => `<button class="chip" data-fl="${k}">${L(lang, LISTS[k])} <i>${all.filter((s) => s.list === k).length}</i></button>`).join('')}</div>
+  const tools = `<div class="wrap fleet-tools" id="fleet">
+<div class="navigator" hidden>
+<label>${lang==='ru'?'Корабль':'Ship'}<input id="vessel" type="search" autocomplete="off" placeholder="${lang==='ru'?'Например, Тартана':'Search by name'}"></label>
+<label>${lang==='ru'?'Минимальный трюм':'Minimum hold'}<select id="cargo"></select></label>
+<button id="unfilter">${lang==='ru'?'Сбросить':'Reset'}</button>
+<button id="versus">${lang==='ru'?'Сравнить два корабля':'Compare two ships'}</button>
+</div><p id="found" role="status"></p>
+<dialog id="duel" aria-labelledby="duel-title">
+<div class="duel-head"><h2 id="duel-title">${lang==='ru'?'Сравнение кораблей':'Compare ships'}</h2><button id="dismiss">${lang==='ru'?'Закрыть':'Close'}</button></div>
+<div id="choices"></div>
+<label><input type="checkbox" id="diff"> ${lang==='ru'?'Только различия':'Differences only'}</label>
+<div id="spec"></div>
+</dialog><div class="filters" role="toolbar"><button class="chip on" data-fl="">${u('all', lang)} <i>${all.filter((s) => s.list).length}</i></button>${Object.keys(LISTS).map((k) => `<button class="chip" data-fl="${k}">${L(lang, LISTS[k])} <i>${all.filter((s) => s.list === k).length}</i></button>`).join('')}</div>
 <div class="filters fleet-sort" role="toolbar" aria-label="${fu('sort', lang)}"><span>${fu('sort', lang)}:</span><button class="chip on" data-sort="rank">${fu('byRank', lang)}</button><button class="chip" data-sort="hold">${fu('byHold', lang)}</button><button class="chip" data-sort="speed">${fu('bySpeed', lang)}</button></div></div>`;
   const body = tools + Object.keys(LISTS).map((k) => {
     const xs = all.filter((s) => s.list === k).sort((a, b) => (lr(a.id)?.[0] ?? 0) - (lr(b.id)?.[0] ?? 0) || a.tier - b.tier);

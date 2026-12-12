@@ -147,3 +147,4 @@ export function art3d(id: string | null | undefined): string | null {
   MISSING.add(id);
   return null;
 }
+export const { townCost } = await load<typeof import('../../shared/src/data/town.ts')>('shared/src/data/town.ts');
