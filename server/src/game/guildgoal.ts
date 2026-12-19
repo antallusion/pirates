@@ -55,6 +55,13 @@ export function guildGoalEvent(game: Game, s: PlayerSession, ev: QuestEvent | 'q
   if (ev !== 'quest_done' && ev.k === 'tick') return;
   const g = game.guilds.of(game, s.accountId);
   if (!g) return;
+  if(ev==='quest_done'&&s.ship){
+    const h=g.harbour??={target:Math.min(60,Math.max(3,3*g.members.length)),total:0,hands:{}};
+    if(h.total<h.target){
+      h.hands[s.accountId]=(h.hands[s.accountId]||0)+1;
+      h.total++;game.guilds.touch();
+    }
+  }
   const w = current(game, g);
   if (w.done) return;
   const n = counts(w.kind, ev);

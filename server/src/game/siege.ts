@@ -371,6 +371,7 @@ function settle(game: Game, h: Holding, isl: Island, choice: 'capture' | 'plunde
   h.shieldUntil = game.wallNow() + SHIELD_MS;
   let what = '';
   if (choice === 'capture') {
+    delete h.accounting;
     h.owner = sg.attacker;
     for (const b of h.buildings) b.condition = Math.max(0.05, b.condition * 0.5);
     h.base = 0;

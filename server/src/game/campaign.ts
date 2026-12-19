@@ -465,7 +465,14 @@ export function campaignTick(game: Game, s: PlayerSession): void {
   if (game.now < w.next || fighting >= 1 || w.ids.length >= FOE_MAX) return;
   // (her first foe waits out another fight of hers — a shark, a passing raider; the step's own come on through it while
   // she is fit — hurt, she has her breather out of the fight first: the sooner pace sank more newcomers in the measure)
+  // In the first two chapters, let even a healthy crew finish the current encounter.
   if ((!w.made || hurt) && ship.inCombat(game.now)) return;
+  if ((q!.campaign?.ch ?? 99) <= 2 && ship.inCombat(game.now)) {
+    for (const [id, at] of ship.attackers) {
+      const other = game.ships.get(id);
+      if (game.now - at < 20 && other?.alive && !other.surrendered && !other.sinkingUntil) return;
+    }
+  }
   w.next = game.now + FOE_EVERY;
   // (the first hour's — chapters 1–2 — never above her own ship's ⚓: a newcomer still on the start's ⚓1 sloop at the
   // fourth level met ⚓2 raiders at «Письмо в клеёнке» and went down in half the measured runs)
@@ -563,3 +570,10 @@ export function campaignOffers(game: Game, p: Profile): QuestDef[] {
 
 /** The level a captain of the campaign alone stands at after it (the tests' and the docs' check). */
 export const CAMPAIGN_END_LEVEL = THRONE_LEVEL;
+
+// During a pursuit the ship may cross the encounter boundary. For credit use
+// this session's current watch, including the instant the victim starts sinking.
+export function assignedOpponent(s: PlayerSession, id: string, step: number, enemy: ShipEntity): boolean {
+  const w = watches.get(s);
+  return !!w && w.step === id + ':' + step && w.ids.includes(enemy.id);
+}

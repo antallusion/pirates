@@ -23,6 +23,15 @@ import type { SkipperTrait } from '../../../shared/src/data/turncoats.ts';
 import { rollCaptive } from './turncoats.ts';
 import type { ShipEntity } from './ship.ts';
 
+import type { PortView } from '../../../shared/src/protocol.ts';
+
+type TowRows = NonNullable<PortView['towReceipts']>;
+const towVisits = new WeakMap<PlayerSession, { port: string; rows: TowRows }>();
+export function towReceipts(s: PlayerSession, port: Port): TowRows | undefined {
+  const visit = towVisits.get(s);
+  return visit?.port === port.id && visit.rows.length ? visit.rows : undefined;
+}
+
 export const MAX_PRIZES = 2;
 export const MAX_CAPTIVES = 3;
 
@@ -93,9 +102,15 @@ export function takePrize(game: Game, s: PlayerSession, target: ShipEntity, keep
 /** On docking: the prize court buys every prize close by, and the prize crews come home. */
 export function sellPrizes(game: Game, s: PlayerSession, port: Port): void {
   const ship = s.ship!;
-  if (port.shipyardTier < 1) return;
+  const rows: TowRows = [];
+  towVisits.set(s, { port: port.id, rows });
   for (const prize of prizesOf(game, ship)) {
-    if (dist(prize.state.x, prize.state.y, port.x, port.y) > 3000) continue;
+    const name = prize.name.replace(/^Raised /, '');
+    const tooFar = dist(prize.state.x, prize.state.y, port.x, port.y) > 3000;
+    if (port.shipyardTier < 1 || tooFar) {
+      if (prize.towed) rows.push({ name, result: port.shipyardTier < 1 ? 'no_yard' : 'too_far' });
+      continue;
+    }
     // A trophy (docs/16 #5): into a berth here, her name and her story with her — unless every berth is taken.
     if (prize.trophy && !berthsFull(s.profile!)) {
       const { gear: _gear, ...rest } = prize.loadout;
@@ -112,6 +127,9 @@ export function sellPrizes(game: Game, s: PlayerSession, port: Port): void {
     s.profile!.gold += value;
     ship.crew = Math.min(ship.stats.crewMax, ship.crew + prize.crew);
     game.db.ledger(s.accountId, 'prize', value, prize.loadout.classId);
+    // Report the amount actually credited after crew share. The usual gold
+    // notification below is retained in the captain's chronicle on reconnect.
+    if (prize.towed) rows.push({ name, result: 'sold', silver: value });
     game.sendTo(s, { t: 'toast', msg: `The prize court of ${port.name} condemns ${prize.name}: ${value} silver.`, kind: 'gold' });
     game.removeShip(prize.id);
     questEvent(game, s, { k: 'prize' });

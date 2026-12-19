@@ -456,11 +456,15 @@ export function pvpRankView(game: Game, s: PlayerSession): PvpRankView {
   const others = list.filter((e) => e.acc !== s.accountId);
   const me: Entry | null = r.season.pts > 0 && !isMentor(game, s.accountId, s.name) ? { acc: s.accountId, name: s.name, captain: s.profile!.captain, level: s.profile!.level, guild: null, t: r.season } : null;
   const merged = me ? [...others, me].sort(sortEntries) : others;
+  const min=1+5*Math.floor((Math.max(1,s.profile!.level)-1)/5),max=min+4;
+  const peers=merged.filter(e=>e.level>=min&&e.level<=max);
+  const first=Math.max(0,Math.min(peers.length-11,me?peers.indexOf(me)-5:0));
   const st = cached(game);
   const last = st?.seasons.filter((x) => x.done).at(-1);
   return {
     month: r.m, daysLeft: daysLeft(game.wallNow()), season: { ...r.season }, all: { ...r.all },
     rank: me ? merged.indexOf(me) + 1 : null, streak: r.streak, best: r.best,
+    peers:{min,max,total:peers.length,rows:peers.slice(first,first+11).map((e,i)=>rowOf(e,first+i+1))},
     top: merged.slice(0, 10).map((e, i) => rowOf(e, i + 1)), ranked: merged.length,
     last: last ? { month: last.m, top: last.top.filter((x) => !isMentor(game, x.acc, x.name)).slice(0, 3).map((x) => ({ rank: x.rank, name: x.name, captain: x.captain, level: x.level, pts: x.pts, kills: x.kills, deaths: x.deaths })) } : null,
   };

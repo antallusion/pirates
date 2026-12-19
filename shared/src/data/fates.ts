@@ -40,6 +40,7 @@ export const LOVERS: string[] = ['Isolde', 'Mercy', 'Nell', 'Tamsin', 'Hester', 
 
 /** An officer's fate (kept on the officer). */
 export interface OfficerFate {
+  memory?:{kind:RequestKind;kept:boolean}[];
   past: number;
   request: { kind: RequestKind; port?: string; island?: number; n?: number; until: number } | null;
   lastAsk: number;

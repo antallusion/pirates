@@ -42,6 +42,7 @@ function ask(game: Game, s: PlayerSession, o: Officer, f: OfficerFate): void {
 }
 
 function done(game: Game, s: PlayerSession, o: Officer, f: OfficerFate): void {
+  if(f.request)f.memory=[{kind:f.request.kind,kept:true},...(f.memory||[])].slice(0,3);
   f.request = null;
   loyal(o, 25);
   game.sendTo(s, { t: 'toast', msg: `${o.name} will not forget this.`, kind: 'good' });
@@ -56,6 +57,7 @@ export function stepFates(game: Game): void {
     for (const o of p.company.officers) {
       const f = fateOf(game, o);
       if (f.request && game.now > f.request.until) {
+        f.memory=[{kind:f.request.kind,kept:false},...(f.memory||[])].slice(0,3);
         f.request = null;
         loyal(o, -10);
         game.sendTo(s, { t: 'toast', msg: `${o.name} is hurt: the favour was forgotten.`, kind: 'bad' });

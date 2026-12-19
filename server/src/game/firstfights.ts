@@ -5,12 +5,14 @@
 // (the hex battle is won in a few rounds), and what she fires at the novice hurts less. The fight counts as one of the
 // three when she is gone — sunk, struck, taken. No dice of its own: the same fight softens the same way.
 
+import { levelScale } from '../../../shared/src/data/shiplevel.ts';
+import { campaignActive } from './campaign.ts';
 import type { ArmyStack } from '../../../shared/src/data/army.ts';
 import { closestOnPolygon } from '../../../shared/src/math.ts';
 import { islandsNear } from '../../../shared/src/world/worldgen.ts';
 import { autosailOf } from './autosail.ts';
 import type { Game } from './Game.ts';
-import { FIRST_FIGHTS, fresh, inWatch, onboardingProtected } from './onboarding.ts';
+import { FIRST_FIGHTS, FRESH_SECS, fresh, inWatch, onboardingProtected } from './onboarding.ts';
 import { pursuitOf } from './pursuit.ts';
 import type { PlayerSession } from './player.ts';
 import type { ShipEntity } from './ship.ts';
@@ -30,11 +32,78 @@ export const SOFT_LEVELS = 1;
 const foes = new WeakMap<ShipEntity, number>();
 
 /** Whether this ship of the sea may be a novice's easy fight: one on the ladder near her level, no boss, no legend. */
-function softenable(ship: ShipEntity, foe: ShipEntity): boolean {
+// Equal-rank, ordinary PvE only. Compress sustained bonuses, preserving a
+// strictly increasing output and leaving negative modifiers intact.
+export function seaCurve(rank: number, rate: number, endurance: number, outgoing: boolean): number {
+  const ramp = Math.min(1, Math.max(0, (rank - 2) / 4));
+  if (!ramp) return 1;
+  if (outgoing) {
+    const base = [1,1,1,1.17,1.36,1.34,1.63,2.61,2.74,3.6,3.61][rank] ?? 1;
+    return base / Math.pow(Math.max(1,rate), 0.93 * ramp);
+  }
+  return (1 - 0.11 * ramp) * Math.pow(Math.max(1,endurance), 0.9 * ramp);
+}
+// Sustainable tempo for a regular rival. Brace against a fast opening;
+// stance decays on the clock and cannot stack across ships or re-roll on reconnect.
+const opening = new WeakMap<ShipEntity,WeakMap<ShipEntity,{at:number,hp:number,last:number,lead:number}>>();
+export function brace(rank:number, elapsed:number, loss:number): number {
+  const pace = [0,0,0,62,82,90,112,136,145,151,156][rank];
+  if (!pace || elapsed<0) return 1;
+  const lead = Math.max(0, loss - elapsed/pace - .09);
+  return 1 - Math.min(.46, lead*1.8);
+}
+export function ordinaryHull(game: Game, a: ShipEntity, b: ShipEntity): number {
+  const [me, foe] = a.isPlayer ? [a,b] : [b,a];
+  if (!me.isPlayer || !me.onLadder || me.combatLevel < 3 || me.combatLevel !== foe.combatLevel ||
+      !softenable(me,foe,true) || foe.softFor !== undefined || game.npcs.get(foe.id)?.practice !== undefined) return 1;
+
+  const s = game.sessionOf(me);
+  if (!s?.profile || tutored(s) || inWatch(s.profile)) return 1;
+  let pairs=opening.get(foe);
+  if(!pairs)opening.set(foe,pairs=new WeakMap());
+  let start=pairs.get(me);
+  if(!start || game.now-start.last>35){
+    start={at:game.now,hp:foe.hull,last:game.now,lead:0};pairs.set(me,start);
+  }
+  start.last=game.now;
+  // Leave the first exchange unchanged. A previously damaged NPC gets no free guard.
+  if (me.hull >= me.stats.hullMax*.985 || foe.hull >= foe.stats.hullMax*.985) return 1;
+  const lv = levelScale(me.loadout.classId, me.shipLevel), st = me.stats;
+  const elapsed = game.now - start.at;
+  const response = brace(me.combatLevel, elapsed, (start.hp-foe.hull)/foe.stats.hullMax);
+  // Short-lived counter during a rush. A drawn-out exchange wears down
+  // ordinary ships instead. Neither effect applies to crew, sails or players in PvP.
+  const overtime = Math.max(0, Math.min(.8, (elapsed-103)/57));
+  // A rival trailing badly fights back, easing off once the race is close.
+  // Smooth response, no equipment checks or penalties for taking a new item.
+  const gap = me.hull/st.hullMax - foe.hull/foe.stats.hullMax;
+  const pressure = Math.max(0, Math.min(1, (gap-.12)/.43));
+  const guard = me===a ? response*(1+overtime) : 1+(1-response)*(.32+2.45*pressure);
+  const factor = guard * seaCurve(me.combatLevel, st.gunDamageMul / (lv.guns * st.reloadMul),
+    st.hullMax / (me.cls.hull * lv.hull) * (1-me.cls.armor) / Math.max(.25,1-st.armor) / Math.max(.55,st.incomingDamageMul), me === a);
+  // A convoy flagship already has escorts. Limit burst against her, without
+  // changing opening volleys or the escorts.
+  if (foe.elite) {
+    // Only the flagship, never escorts. No retaliation boost during the opening exchange.
+    const veteran = Math.max(0, Math.min(1, (me.combatLevel - 3) / 4));
+    if (me === a) return Math.min(1,Math.max(.55,factor));
+    const buildup = Math.max(0, Math.min(1, (elapsed - 10) / 22));
+    // The flagship is dangerous in a long exchange. Break contact or
+    // wear her down below a quarter to end the pressure.
+    const advantage = Math.min(1, foe.hull / (.25 * foe.stats.hullMax));
+    // Only captains who pulled ahead see a counterattack. It fades
+    // once the flagship retakes the lead and resets after disengagement.
+    start.lead = Math.max(start.lead,gap);
+    const openingLead = Math.min(1,start.lead/.13) * Math.min(1,Math.max(0,(gap+.1)/.1));
+    return 1 + veteran * buildup * advantage * openingLead * 1.04;
+  }
+  return factor;
+}
+function softenable(ship: ShipEntity, foe: ShipEntity, allowElite=false): boolean {
   if (!foe.npcRole || foe.isPlayer || !foe.alive || foe.sinkingUntil || foe.surrendered || foe.prize) return false;
   if (!foe.onLadder || foe.npcRole === 'beast' || foe.cls.monster || foe.zoneBoss || foe.bossOf || foe.bossPart || foe.named || foe.namedMate || foe.dutchman || foe.caravanId) return false;
   // Nor a group contract's elite, nor another captain's own escort (docs/23 item 94).
-  if (foe.elite || foe.ownerId !== null) return false;
+  if ((foe.elite && !allowElite) || foe.ownerId !== null) return false;
   return foe.combatLevel <= ship.combatLevel + SOFT_LEVELS;
 }
 
@@ -81,10 +150,17 @@ export function softenFoe(game: Game, a: ShipEntity, b: ShipEntity, opts: { army
   }
 }
 
-/** What a softened foe deals to her novice: `dmg` scaled. Any other pair: 1. */
+/** Incoming damage multiplier for the first fights and the transition out of training. */
 export function softDealt(game: Game, source: ShipEntity | null, target: ShipEntity): number {
   if (!source?.npcRole || !target.isPlayer) return 1;
-  return source.softFor === target.id ? SOFT_DEALT : 1;
+  if (source.softFor === target.id) return SOFT_DEALT;
+  // The training wheels come off over playing time. No other player's escort, monster or elite.
+  if (target.shipLevel > 2 || !softenable(target, source)) return 1;
+  const p = game.profileOf(target);
+  if (!p?.tutorial?.ladder || p.tutorial.skipped || p.level > TUTOR_LEVEL || inWatch(p)) return 1;
+  const played = Math.max(0, p.tutorial.played ?? FRESH_SECS);
+  if (played >= FRESH_SECS) return 1;
+  return 1 - 0.36 * (1 - played / FRESH_SECS);
 }
 
 /** A first fight with no shot either way this long (s), and no boarding or pursuit of her, is over. */
@@ -132,7 +208,8 @@ function bringFoe(game: Game, s: PlayerSession): void {
   if (!w) idle.set(ship, (w = { secs: 0, foe: null }));
   // Only in a captain's first quarter of an hour, out at sea, free, and not in the First Watch (its raider is the
   // lesson's). The first three are softened when they begin; after them, one a level below hers.
-  if (!fresh(s.profile) || onboardingProtected(s) || ship.docked || ship.boarding || ship.grappled || s.pendingBoarding || autosailOf(ship) || ship.inCombat(game.now) || !ship.alive) {
+  if (!fresh(s.profile) || onboardingProtected(s) ||
+      campaignActive(s.profile) || ship.hull < 0.75 * ship.stats.hullMax || ship.docked || ship.boarding || ship.grappled || s.pendingBoarding || autosailOf(ship) || ship.inCombat(game.now) || !ship.alive) {
     w.secs = 0;
     return;
   }

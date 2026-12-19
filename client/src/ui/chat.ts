@@ -616,23 +616,49 @@ export class ChatPanel {
   }
 
   /** The log of the tab shown, again (a tab, a conversation, a language). */
+  /** Use the first visible message as the anchor. A history refresh can also trim the oldest lines. */
+  private logMark(): () => void {
+    const key = this.tab === 'dm' ? 'dm:' + (this.peer ?? '') : this.tab;
+    const box = this.log;
+    const reading = box.dataset.view === key && box.clientHeight > 0 &&
+      (key === 'dm:' || box.scrollHeight - box.clientHeight - box.scrollTop > 24);
+    const top = box.scrollTop;
+    const y = box.getBoundingClientRect().top;
+    const line = reading ? [...box.children].find(e => e.getBoundingClientRect().bottom > y + 1) : undefined;
+    const id = line?.getAttribute('data-line');
+    const offset = line ? line.getBoundingClientRect().top - y : 0;
+    return () => {
+      box.dataset.view = key;
+      if (!reading) {
+        box.scrollTop = key === 'dm:' ? 0 : box.scrollHeight;
+        return;
+      }
+      const target = id ? [...box.children].find(e => e.getAttribute('data-line') === id) : undefined;
+      if (target) box.scrollTop += target.getBoundingClientRect().top - box.getBoundingClientRect().top - offset;
+      else box.scrollTop = top;
+    };
+  }
+
   private render(): void {
+    const restore = this.logMark();
     this.drawPeersBar();
-    if (this.tab === 'dm' && !this.peer) return this.drawThreads();
-    if (this.tab === 'events') return this.drawEvents();
+    if (this.tab === 'dm' && !this.peer) { this.drawThreads(); return restore(); }
+    if (this.tab === 'events') { this.drawEvents(); return restore(); }
     const k = this.tab === 'dm' ? `dm:${this.peer}` : this.tab;
     const list = (this.lines.get(k) ?? []).filter((m) => !this.hidden(m));
     this.log.innerHTML = list.length ? list.map((m) => this.lineHtml(m)).join('') : `<p class="cl-empty">${esc(L('noLines'))}</p>`;
-    this.log.scrollTop = this.log.scrollHeight;
+    restore();
   }
 
   private append(m: ChatLine): void {
     if (this.hidden(m)) return;
     this.log.querySelector('.cl-empty')?.remove();
     const stick = this.log.scrollHeight - this.log.scrollTop - this.log.clientHeight < 48;
+    const restore = !stick && !this.isOwn(m) && this.log.children.length >= KEEP ? this.logMark() : undefined;
     this.log.insertAdjacentHTML('beforeend', this.lineHtml(m));
     while (this.log.children.length > KEEP) this.log.firstElementChild!.remove();
     if (stick || this.isOwn(m)) this.log.scrollTop = this.log.scrollHeight;
+    else restore?.();
   }
 
   /** A face in its ring (kit/avatar.ts; owner, 2026-10-19: «аватарка в чате — там лицо капитана не отцентровано»;
@@ -656,7 +682,7 @@ export class ChatPanel {
 
   /** A line: the face (a button to her card), the name in its colour, the guild's tag, the level, the time, the words. */
   private lineHtml(m: ChatLine): string {
-    if (m.ch === 'sys') return `<div class="cl cl-sys"><span class="cl-sys-ico" aria-hidden="true">${icon('menu_map', '', 'emo')}</span><div class="cl-text">${esc(m.text)}</div></div>`;
+    if (m.ch === 'sys') return `<div data-line="${esc(m.id ?? m.at)}" class="cl cl-sys"><span class="cl-sys-ico" aria-hidden="true">${icon('menu_map', '', 'emo')}</span><div class="cl-text">${esc(m.text)}</div></div>`;
     const c = this.context();
     const rel = chatRel(m, c);
     const own = rel === 'self';
@@ -666,7 +692,7 @@ export class ChatPanel {
     const tag = m.g ? `<span class="cl-g">[${esc(m.g)}]</span>` : '';
     const lv = m.lv ? `<span class="cl-lv">${esc(L('lv', { n: m.lv }))}</span>` : '';
     const to = m.ch === 'whisper' && m.to ? `<span class="cl-to">${esc(L('to', { name: m.to }))}</span>` : '';
-    return `<div class="cl${m.ch ? ` chat-${m.ch}` : ''}${own ? ' cl-own' : ''}">${faceEl}<div class="cl-body"><div class="cl-head"><b class="cl-name"${nick} style="color:${REL_COLOR[rel]}">${esc(name)}</b>${tag}${lv}${to}<time>${this.time(m.at)}</time></div><div class="cl-text">${m.card ? sagaCardHtml(m.card) : m.emo ? `<span class="cl-cosemo">${icon(`cos.emote_${m.emo}`, '☺', 'cl-cosemo-i')}<small>${esc(emoteName(m.emo))}</small></span>` : chatBody(m.text)}</div></div></div>`;
+    return `<div data-line="${esc(m.id ?? m.at)}" class="cl${m.ch ? ` chat-${m.ch}` : ''}${own ? ' cl-own' : ''}">${faceEl}<div class="cl-body"><div class="cl-head"><b class="cl-name"${nick} style="color:${REL_COLOR[rel]}">${esc(name)}</b>${tag}${lv}${to}<time>${this.time(m.at)}</time></div><div class="cl-text">${m.card ? sagaCardHtml(m.card) : m.emo ? `<span class="cl-cosemo">${icon(`cos.emote_${m.emo}`, '☺', 'cl-cosemo-i')}<small>${esc(emoteName(m.emo))}</small></span>` : chatBody(m.text)}</div></div></div>`;
   }
 
   /** The «События» tab: each event with its time and a «плыть туда» on the ones that have a place (a tap on the line
@@ -682,9 +708,8 @@ export class ChatPanel {
       const go = eventPlace(e);
       const tag = go ? 'button type="button"' : 'div';
       const end = go ? 'button' : 'div';
-      return `<${tag} class="cl cl-ev${go ? ' cl-ev-go' : ''}${e.kind === 'bad' ? ' cl-ev-bad' : ''}" data-evi="${i}"><span class="cl-sys-ico" aria-hidden="true">${icon('map_event', '', 'emo')}</span><span class="cl-ev-body"><time>${this.time(e.at)}</time><span class="cl-text">${esc(e.text)}</span>${go ? `<span class="cl-ev-sail">➜ ${esc(L('evSail'))}</span>` : ''}</span></${end}>`;
+      return `<${tag} data-line="${esc(e.at)}-${esc(e.text)}" class="cl cl-ev${go ? ' cl-ev-go' : ''}${e.kind === 'bad' ? ' cl-ev-bad' : ''}" data-evi="${i}"><span class="cl-sys-ico" aria-hidden="true">${icon('map_event', '', 'emo')}</span><span class="cl-ev-body"><time>${this.time(e.at)}</time><span class="cl-text">${esc(e.text)}</span>${go ? `<span class="cl-ev-sail">➜ ${esc(L('evSail'))}</span>` : ''}</span></${end}>`;
     }).join('');
-    this.log.scrollTop = this.log.scrollHeight;
   }
 
   /** The private tab without a conversation open: the conversations, the newest first. */
@@ -934,10 +959,11 @@ export class ChatPanel {
     const host = document.getElementById('hud-chat')!;
     const fit = () => {
       const kb = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      const follow = this.isOpen && this.log.scrollHeight - this.log.clientHeight - this.log.scrollTop < 24;
       host.style.setProperty('--chat-kb', `${kb > 40 ? kb : 0}px`);
       host.style.setProperty('--chat-vv-top', `${Math.max(0, Math.round(vv.offsetTop))}px`);
       host.classList.toggle('chat-kb', kb > 40);
-      if (kb > 40 && this.isOpen) this.log.scrollTop = this.log.scrollHeight;
+      if (kb > 40 && follow) this.log.scrollTop = this.log.scrollHeight;
     };
     vv.addEventListener('resize', fit);
     vv.addEventListener('scroll', fit);

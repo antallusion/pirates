@@ -28,6 +28,18 @@ test('members fill the order; done, the treasury gains and every hand is paid', 
   a.push({ t: 'guild', action: 'invite', name: 'Guild Bert' });
   b.push({ t: 'guild', action: 'answer', id: g.id, accept: true });
   assert.equal(g.members.length, 2);
+  const at=game.wallNow()+86400000;
+  b.push({t:'guild',action:'meet',at,kind:'hunt'});
+  assert.equal(g.meets?.length??0,0);
+  for(let i=0;i<2;i++)a.push({t:'guild',action:'meet',at,kind:'trade'});
+  b.push({t:'guild',action:'view'});
+  assert.deepEqual(b.last('guild')?.guild?.meets,[{at,kind:'trade'}]);
+  a.push({t:'guild',action:'meet',at,kind:'cancel'});
+  assert.equal(g.meets?.length,0);
+  for(let i=0;i<7;i++)guildGoalEvent(game,A,'quest_done');
+  assert.equal(g.harbour?.total,6);
+  assert.equal(g.harbour?.hands[A.accountId],6);
+  assert.equal(g.harbour?.hands[B.accountId],undefined);
   // A week whose order is charting.
   let week = 3000;
   while (guildGoalFor(week, g.id, 2).kind !== 'charts') week++;

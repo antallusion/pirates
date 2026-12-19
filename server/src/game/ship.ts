@@ -201,7 +201,19 @@ export class ShipEntity {
   shotWound = 0;
   /** A fire's toll on the men, carried from second to second until a whole man falls. */
   burnMen = 0;
+  warnedBoarder?:number;
+  closingBoard?:{target:number;until:number};
   morale = 80;
+  failedActions:{why:string;at:number}[]=[];
+  spirits:{why:string;n:number}[]=[];
+  noteFail(why:string,at:number){
+    if(this.failedActions[0]?.why===why&&at-this.failedActions[0].at<900)return;
+    this.failedActions=[{why,at},...this.failedActions].slice(0,3);
+  }
+  noteSpirits(before:number,why:string){
+    const n=Math.round(this.morale)-Math.round(before);
+    if(n)this.spirits=[{why,n},...this.spirits].slice(0,3);
+  }
   cargo: Cargo = {};
   ammo: AmmoStock = emptyAmmo();
   chaserReload: Record<ChaserEnd, number> = { bow: 0, stern: 0 };

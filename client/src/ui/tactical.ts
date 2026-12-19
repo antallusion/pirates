@@ -385,11 +385,40 @@ export function tacArt(v: TacView): string[] {
  *  missiles, the bursts, the book, the props and the cards, streamed while the battle already shows (it draws its
  *  stand-ins — a token for a figure, the drawn deck for a painted one — until each is in). The whole list waited for
  *  timed out on a slow line (tel_load, 2026-10: windows 8 of ~40 battles). */
+// A field belongs to the encounter, not to a recruited animal in the player's army.
+const swimmers = new Set(('reef_shark barracuda moray sea_viper electric_eel shoal_leviathan white_whale lagoon_tentacle giant_octopus young_kraken mermaid mermaid_queen sea_serpent young_serpent lantern_maw sea_turtle sea_hydra').split(' '));
+const names: Record<string,string> = {
+  shark_shallows:'reef', moray_reef:'reef', find_chest:'reef', tentacle_lagoon:'reef',
+  leviathan_shoal:'reef', mermaid_net:'reef', tentacle_chain:'reef', turtle_weed:'reef', white_whale:'reef',
+  drowned_surf:'wreckpool', octopus_wreck:'wreckpool', serpent_wreck:'wreckpool', young_kraken:'wreckpool',
+  serpent_grotto:'grotto', maw_pit:'grotto', seal_floe:'floe', walrus_tyrant:'floe'
+};
+function habitat(id='') {
+  const k = id.replace(/^walk_/, '');
+  if (k.startsWith('roam_')) {
+    const u = k.slice(5);
+    if (u === 'seal') return 'floe';
+    if (u === 'giant_octopus' || u === 'young_kraken') return 'wreckpool';
+    return swimmers.has(u) ? 'reef' : '';
+  }
+  return Object.prototype.hasOwnProperty.call(names,k) ? names[k] : '';
+}
+function floating(u='',fly=false) {
+  if (fly || /^(gull|albatross|cliff_harpy|storm_roc|cave_bat|banshee)$/.test(u)) return 'air';
+  if (swimmers.has(u) || /^(marsh_serpent|surf_drowned|crocodile|seal|walrus_tyrant)$/.test(u)) return 'wake';
+  return /^(crab|bell_hermit|hermit|crab_queen|rock_turtle|ghost_crab)$/.test(u) ? 'rock' : 'raft';
+}
+
+function tidalProp(kind:string,c:string){
+  return c==='P' && kind==='wreckpool' ? 'prop.bd_barrel_wall' : 'prop.bt_boulder';
+}
 export function tacArtSplit(v: TacView): { first: string[]; later: string[] } {
   const first: string[] = [];
   const later: string[] = [...assetIds('part.'), ...assetIds('fx.bt_'), 'bg.spellbook'];
   const type = v.land?.type ?? v.siege?.type ?? (v.arena ? 'arena' : null);
-  if (type) first.push(`bg.field_${fieldArt(type)}`);
+  const tidal=habitat(v.land?.lair);
+  if (tidal) first.push('bg.battle_sea','prop.bt_boulder',...(tidal==='wreckpool'?['prop.bd_barrel_wall']:[]));
+  else if (type) first.push(`bg.field_${fieldArt(type)}`);
   else first.push('bg.battle_sea', ...v.heroes.map((h) => deckArt(h.hull ?? 'brig')));
   for (const h of v.heroes) {
     if (h.captain) first.push(CAPTAINS[h.captain]?.portrait ?? '');
@@ -410,7 +439,7 @@ export function tacArtSplit(v: TacView): { first: string[]; later: string[] } {
   }
   const land = v.land?.type ?? '';
   for (const c of new Set(v.cells)) {
-    const p = PROP_OF[c]?.(land);
+    const p = tidal && (c==='P'||c==='R') ? tidalProp(tidal,c) : PROP_OF[c]?.(land);
     if (p) later.push(p);
   }
   // Owner, 2026-10-18: a boarding's own deck props and gangplanks (shared/src/data/tacprops.ts).
@@ -4204,7 +4233,7 @@ export class TacticalPanel {
   }
 
   private paintBackground(v: TacView): HTMLCanvasElement {
-    const key = `${v.cells}|${this.size.cw}|${this.size.ch}|${this.size.dpr}|${v.you}|${this.size.rot}|${v.land?.type ?? v.siege?.type ?? (v.arena ? 'arena' : '')}|${v.heroes[0].hull}|${v.heroes[1].hull}|${sprite('bg.battle_sea') ? 1 : 0}`;
+    const key = `${habitat(v.land?.lair)}|${v.cells}|${this.size.cw}|${this.size.ch}|${this.size.dpr}|${v.you}|${this.size.rot}|${v.land?.type ?? v.siege?.type ?? (v.arena ? 'arena' : '')}|${v.heroes[0].hull}|${v.heroes[1].hull}|${sprite('bg.battle_sea') ? 1 : 0}`;
     // the art that came since it was painted (a battle opened before its pictures were in): painted again, once a second
     if (this.bg && key === this.bgKey && (this.painted || assetEpoch() === this.bgEpoch || performance.now() - this.bgAt < 1000)) return this.bg;
     this.bgKey = key;
@@ -4447,7 +4476,116 @@ export class TacticalPanel {
   /** docs/18 II: the battlefield ashore, drawn by hand — the island's ground (warm sand, grey shingle, black volcanic
    *  sand, marsh mud, the wrack of a ship graveyard, the pale ash of the Choir's dead isles) speckled and rippled, the
    *  surf along the shore with its foam, the wet sand behind it, the rocks and the palms from above. */
+  /** Painted once, including unreachable shoals. The only live overlay is the wake under a moving stack. */
+  private tidalField(g: CanvasRenderingContext2D,v: TacView,kind:string): void {
+    const {w,bw,bh}=this.size, r=w/SQ3;
+    const sea=sprite('bg.battle_sea');
+    const ice=kind==='floe',cave=kind==='grotto',wreck=kind==='wreckpool';
+    const x0=-w*.6,y0=-1.45*w,x1=bw+w*.6,y1=bh+.55*w;
+    const wd=x1-x0,ht=y1-y0;
+    let seed=70913;
+    const rand=()=>((seed=seed*1664525+1013904223>>>0)/4294967296);
+    g.save();
+    g.beginPath();g.rect(x0,y0,wd,ht);g.clip();
+    g.fillStyle='#082334';g.fillRect(x0,y0,wd,ht);
+    if(sea) cover(g,sea.img,x0,y0,wd,ht);
+    this.painted=!!sea;
+    const depth=g.createRadialGradient(bw*.53,bh*.42,w,bw*.5,bh*.4,wd*.6);
+    depth.addColorStop(0,cave?'#13535ea8':wreck?'#1a61588a':ice?'#295275a0':'#237779af');
+    depth.addColorStop(.66,cave?'#0c344aa3':wreck?'#15434b9f':'#14577087');
+    depth.addColorStop(1,'#041828bf');
+    g.fillStyle=depth;g.fillRect(x0,y0,wd,ht);
+    for(let i=0;i<1300;i++){
+      const x=x0+rand()*wd,y=y0+rand()*ht,a=rand()*.49*w;
+      g.strokeStyle=i%4?'rgba(174,243,226,.16)':'rgba(5,23,44,.28)';
+      g.lineWidth=.35+rand()*1.15;
+      g.beginPath();g.moveTo(x,y);
+      g.bezierCurveTo(x+a*.2,y-a*.12,x+a*.52,y+a*.12,x+a,y);g.stroke();
+    }
+    const boulder=sprite('prop.bt_boulder');
+    for(let j=0;j<62;j++){
+      const x=rand()*wd+x0,y=rand()*ht+y0;
+      if(x>.08*bw && x<.92*bw && y>0&&y<bh)continue;
+      const k=(cave?1.7:.89)*w*(.55+rand());
+      if(!ice && boulder){
+        g.globalAlpha=cave?.75:.6;
+        g.drawImage(boulder.img,x-k*.55,y-k*.62,k,k*.79);
+        g.globalAlpha=1;
+      }else if(ice){
+        g.fillStyle='#c3d5ddad';g.beginPath();
+        for(let a=0;a<7;a++)g.lineTo(x+Math.cos(a*.9)*k*.5,y+Math.sin(a*.9)*k*(.1+rand()*.2));
+        g.fill();
+      }
+    }
+    if(wreck){
+      const debris=sprite('prop.bd_barrel_wall');
+      for(let i=0;i<7;i++){
+        g.save();g.translate((.14+rand()*.74)*bw,-rand()*w*.93);g.rotate(rand()*.77-.48);
+        if(debris&&i%3===0)g.drawImage(debris.img,-w*.65,-w*.45,w*1.3,w*.77);
+        else{
+          g.fillStyle='#3c2c20';g.fillRect(-w*.79,-w*.07,1.58*w,w*.14);
+          g.fillStyle='#966e41';g.fillRect(-w*.8,-w*.05,1.59*w,w*.05);
+        }
+        g.restore();
+      }
+    }
+    for(let i=0;i<v.cells.length;i++){
+      const c=v.cells[i],{x,y}=this.lc(i);
+      if(c==='#')continue;
+      this.hexPath(g,x,y,r+.22);
+      if(c==='W'){
+        g.fillStyle='#03283cc9';g.fill();
+        g.strokeStyle='#a8ebeb8a';g.lineWidth=Math.max(1,w*.034);g.stroke();continue;
+      }
+      if(ice){
+        g.fillStyle=['#abc8d9','#b7d0de','#adcbd9'][i%3];g.fill();
+        g.strokeStyle='#31516981';
+      }else{
+        g.fillStyle='#1ea78a0b';g.fill();
+        g.strokeStyle='#b1ecdf4a';
+      }
+      g.lineWidth=Math.max(.8,w*.015);g.stroke();
+      if(c==='P'||c==='R'){
+        g.strokeStyle=ice?'#69899b':'#a9f0e399';g.lineWidth=w*.032;
+        g.beginPath();g.ellipse(x,y+w*.22,w*.51,w*.21,0,.3,3.03);g.stroke();
+        if(!boulder && !(wreck && c==='P'))this.rock(g,x,y,w,i,'rocky');
+      }
+    }
+    g.restore();
+  }
+
+  private tidalFoot(g:CanvasRenderingContext2D, s:TacStackView, x:number,y:number,w:number,v:TacView) {
+    const water=habitat(v.land?.lair);
+    if (!water||water==='floe')return;
+    const what=floating(s.unit,s.sp.includes('flying'));
+    if(what==='air')return;
+    g.save();g.translate(x,y);g.scale(w,w);
+    const f=this.mo.still?0:Math.sin(this.ft*.002+s.id)*.027;
+    g.strokeStyle='#cef6e6a1';g.lineWidth=.019;
+    for(let j=0;j<2;j++){
+      g.beginPath();g.ellipse(0,0,.49+j*.076+f,.19+j*.054+f,0,.13+j*.31,2.95-j*.12);g.stroke();
+    }
+    if(what==='raft'){
+      g.rotate(-.045);
+      g.fillStyle='#281b14';g.fillRect(-.49,-.115,.98,.31);
+      for(let i=0;i<5;i++){
+        g.fillStyle=['#a27549','#b1844e','#97603e'][i%3];
+        g.fillRect(-.475,-.15+i*.063,.955,.054);
+      }
+      for(const x of [-.36,.36]){
+        g.fillStyle='#472817';g.fillRect(x-.024,-.17,.048,.36);
+        g.fillStyle='#b99c66';g.fillRect(x-.015,-.17,.03,.33);
+      }
+    }else if(what==='rock'){
+      g.fillStyle='#56564b';g.beginPath();g.ellipse(0,.03,.49,.195,0,0,Math.PI*2);g.fill();
+      g.fillStyle='#91826b';g.beginPath();g.ellipse(0,-.025,.45,.152,0,0,Math.PI*2);g.fill();
+    }
+    g.restore();
+  }
+
   private landField(g: CanvasRenderingContext2D, v: TacView): void {
+    const kind=habitat(v.land?.lair);
+    if(kind){ this.tidalField(g,v,kind);return; }
     const { w } = this.size;
     const r = w / SQ3;
     const cells = v.cells;
@@ -5684,9 +5822,10 @@ export class TacticalPanel {
     }
     const placed: { s?: TacStackView; prop?: string; i?: number; flag?: 0 | 1; p: { x: number; y: number; lift?: number; walking?: boolean; dx?: number; step?: number } }[] = shown.map((s) => ({ s, p: this.standAt(s, t) }));
     if (v.flag) for (const x of [0, 1] as const) placed.push({ flag: x, p: this.center(v.flag.hex[x]) });
+    const tidal=habitat(v.land?.lair);
     const walking = placed.some((x) => x.p.walking);
     for (let i = 0; i < v.cells.length; i++) {
-      const prop = propAtHex(v, i, v.land?.type ?? v.siege?.type ?? (v.arena ? 'arena' : ''));
+      const prop = tidal && (v.cells[i]==='R'||v.cells[i]==='P')?tidalProp(tidal,v.cells[i]):propAtHex(v, i, v.land?.type ?? v.siege?.type ?? (v.arena ? 'arena' : ''));
       if (prop) placed.push({ prop, i, p: this.center(i) });
     }
     // Owner, 2026-10-18: a deck's clutter on its open hexes (a coil of rope, a bucket, a grate), under everyone — a stack
@@ -6121,6 +6260,7 @@ export class TacticalPanel {
     // Its height off the deck: a flier's, a leap's (item 19: the shadow under it smaller and fainter the higher it is).
     const lift = (s.sp.includes('flying') ? w * 0.28 * (1 + 0.15 * Math.sin(t / 300 + s.id)) : 0) + this.liftNow + hop;
     const shade = 1 / (1 + lift / (w * 0.7));
+    this.tidalFoot(g,s,x,fy,w,v);
     // The ground under it: a shadow, the side's ring, the gold of the one whose turn it is.
     g.fillStyle = `rgba(0,0,0,${(0.42 * (0.4 + 0.6 * shade)).toFixed(3)})`;
     g.beginPath();
@@ -6401,6 +6541,7 @@ export class TacticalPanel {
       this.figure(g, s, fig, x, y, w, on, pulse, v);
       return;
     }
+    this.tidalFoot(g,s,x,y+w*.09,w,v);
     const R = w * 0.4;
     const col = s.side === v.you ? YOU : FOE;
     g.fillStyle = 'rgba(0,0,0,0.45)';

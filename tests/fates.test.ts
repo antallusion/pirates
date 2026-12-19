@@ -38,6 +38,7 @@ test('every officer has a past; a request comes in time, and forgetting it costs
   stepFates(game);
   assert.equal(o.fate!.request, null);
   assert.equal(o.loyalty, loyal0 - 10, 'forgotten');
+  assert.equal(o.fate?.memory?.[0].kept,false);
 });
 
 test('requests kept: a letter home, rum for the lads, a grave, a fine paid in its port', () => {
@@ -51,6 +52,7 @@ test('requests kept: a letter home, rum for the lads, a grave, a fine paid in it
   fatesOnDock(game, s, port);
   assert.equal(o.fate!.request, null);
   assert.equal(o.loyalty, 75);
+  assert.equal(o.fate?.memory?.[0].kept,true);
   // Rum: five casks go.
   o.fate!.request = { kind: 'rum', until: game.now + 999 };
   s.ship!.cargo = { rum: 7 };

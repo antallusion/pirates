@@ -496,6 +496,11 @@ function questPlacesAnywhere(game: Game, s: PlayerSession, id: string): Resolved
   // and stood half an hour; client pointer.ts 'men' points at «Армия» there).
   if (cmp && NEEDS_MEN.has(st.type) && (armyMen(ship.army) < 3 || ship.crew < 3)) return { cands: ports(game) };
   switch (st.type) {
+    case 'land':
+      // A generic beach (island -1) has no fixed target in questTargets.
+      // The same chooser used for designated islands projects to the near coast.
+      if (st.island < 0) return { cands: islands(game, () => true, 'land') };
+      break;
     case 'sink': {
       if (cmp) {
         const name = st.role === 'ghost' ? 'ghosts' : st.role === 'hunter' ? 'hunters' : st.role === 'patrol' ? 'patrols' : 'pirates';

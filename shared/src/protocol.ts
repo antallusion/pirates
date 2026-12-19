@@ -96,7 +96,15 @@ export type WeatherKind = 'calm' | 'breeze' | 'wind' | 'fog' | 'rain' | 'storm' 
 
 // ------------------------------------------------------------------ client -> server
 
+export interface BasketLine {good:GoodId;qty:number;max:number;stock:number;cost:number;volume:number}
 export type ClientMsg =
+  | {t:'fleet_order';action:'drill';do:'ask'|'accept'|'move'|'leave';id?:string;to?:number;round?:number;move?:'wind'|'turn'|'hold'}
+  | {t:'fleet_order';action:'thanks';to:number}
+  | {t:'fleet_order';action:'mark';x:number;y:number}
+  | {t:'fleet_order';action:'clear'|'check'}
+  | {t:'fleet_order';action:'vote';yes:boolean;id:string}
+  | {t:'basket';action:'quote';items:{good:GoodId;qty:number}[]}
+  | {t:'basket';action:'pay';id:string}
   /** The captain as a hero (docs/17 H2): a skill chosen of two, an order learnt at a guild, a sea order, an artifact bought, the port's offer. */
   | { t: 'hero'; action: 'skill' | 'focus' | 'learn' | 'cast' | 'buy' | 'view'; pick?: number; id?: string; index?: number }
   | { t: 'hello'; v: number; token?: string; name?: string }
@@ -386,9 +394,9 @@ export type ClientMsg =
   | { t: 'barter'; action: 'lock' | 'unlock' | 'cancel' }
   | { t: 'barter'; action: 'ready'; rev?: number }
   /** docs/16 #35: a signal flag to the group, at her own ship. */
-  | { t: 'signal'; kind: SignalKind }
+  | { t: 'signal'; kind: SignalKind; intent?:'wait'|'retreat' }
   /** docs/16 #36: the helmsman takes her to a mark on the chart (with the sail she will carry), or gives the wheel back. */
-  | { t: 'autosail'; x?: number; y?: number; sail?: number; stop?: boolean; near?: number }
+  | { t: 'autosail'; x?: number; y?: number; sail?: number; stop?: boolean; near?: number; shore?: boolean }
   /** Route (owner 2026-10-15: «нажимая на цель из журнала я должен плыть к ближайшей точке выполнения»): a goal of hers
    *  by its key (goalroute.ts GOAL_KEYS) — the server finds the nearest place it is done and the helmsman takes her there,
    *  re-targeted as the sea moves, until the goal is met. One per tap; the pill's stop ends it. */
@@ -475,6 +483,7 @@ export type ClientMsg =
   | { t: 'guild'; action: 'recruit'; note: string | null }
   /** The guild's word of the day (docs/11 P6): heard by every member coming aboard. */
   | { t: 'guild'; action: 'motd'; text: string }
+  | {t:'guild';action:'meet';at:number;kind:'trade'|'explore'|'hunt'|'cancel'}
   | { t: 'guild'; action: 'apply'; id: number; note: string }
   | { t: 'guild'; action: 'request'; account: number; accept: boolean }
   | { t: 'guild'; action: 'leave' | 'disband' | 'office' | 'return_ship' }
@@ -780,6 +789,8 @@ export interface IsleFirstView {
 }
 
 export interface PrivateState {
+  closingBoarder?:number;notesAtSea?:{misses:{why:string;at:number}[];spirits:{why:string;n:number}[]};
+  sailReport?:{angle:number;wind:number;full:number;sails:number;load:number;talents:number;hull:number};
   /** Owner, 2026-10-28 (armyadvice.ts): her army against her level and the next step (the HUD's hint); from level 5. */
   advice?: ArmyAdvice | null;
   /** Owner, 2026-10-28 (islefirst.ts): the island's first build's step. */
@@ -1063,7 +1074,7 @@ export interface OfficerView {
   unique?: string;
   warned: boolean;
       /** Her past, a request, a love (docs/12 P10 #11). */
-      fate?: { past: number; request: { kind: RequestKind; port?: string; island?: number; n?: number; until: number } | null; love: { port: string; name: string } | null };
+      fate?: { memory?:{kind:RequestKind;kept:boolean}[];story?:string;past: number; request: { kind: RequestKind; port?: string; island?: number; n?: number; until: number } | null; love: { port: string; name: string } | null };
 }
 
 export interface CompanyView {
@@ -1080,6 +1091,7 @@ export interface CompanyView {
   traits: TraitId[];
   unrest: string;
   wagesPerHour: number;
+  paydayIn?:number;
   owed: number;
   memorial: { name: string; role: OfficerRole; t: number; cause: string }[];
   mutiny: { ringleader: string; mutineers: number; payCost: number; left: number } | null;
@@ -1113,6 +1125,11 @@ export interface TavernView {
 }
 
 export interface PortView {
+  // Salvage King, this arrival only. A sale is already settled, never claimable.
+  towReceipts?: { name: string; result: 'sold' | 'no_yard' | 'too_far'; silver?: number }[];
+  basket?:boolean;
+  protectedGoods?:Partial<Record<GoodId,number>>;
+  volumes?:Partial<Record<GoodId,number>>;
   portId: string;
   market: MarketRow[];
   ammoPrices: Record<AmmoId, number>;
@@ -1535,6 +1552,7 @@ export interface WorldEventView {
   port?: string;
   x: number;
   y: number;
+  durationSec?: number; // total wall-clock duration when both endpoints are known
   endsIn: number; // seconds
   by?: string;
   stage?: string;
@@ -1858,6 +1876,7 @@ export interface TacStackView {
   skill?: { id: SkillId; ready: boolean };
   skip?: number;
   held?: SkillId[];
+  heldRounds?:Partial<Record<SkillId,number>>;
   /** docs/17 H5, shown since 2026-10-10: her side's backs to the rail — her blows and shots this much harder (percent,
    *  in `bonus` too) while her side has less of its strength left on deck than the other's. */
   backs?: number;
@@ -2150,6 +2169,10 @@ export interface BoostsView {
 }
 
 export type ServerMsg =
+  | {t:'deal_receipt';port:string;good:GoodId;qty:number;gross:number;fees:number;net:number;basis:number}
+  | {t:'basket_quote';port:string;id:string;rows:BasketLine[]}
+  | {t:'basket_paid';port:string;id:string;rows:BasketLine[]}
+  | {t:'wreck_receipt';groupPickup?:boolean;cargo:string[];gross:number;net:number;converted:number;items:number}
   /** What a port offers the hero: its guild of orders, its artifact merchant (docs/17 H2). */
   | { t: 'hero_port'; view: HeroPortView | null }
   /** A job offered (docs/11 P6) by an island's people on the beach, or shared by a groupmate (`from`): the captain
@@ -2276,7 +2299,7 @@ export type ServerMsg =
       /** Captains looking for a group (docs/11 P6), and this captain's own posting */ lfg?: LfgEntry[]; lfgMine?: string | null; lfgGoal?: LfgMine | null;
       /** Captains hailing her to trade (party.ts barterHails): the Company screen's «Торговать» answers them. */ hails?: string[] }
   /** docs/16 #35: a groupmate's signal flag. */
-  | { t: 'signal'; from: string; kind: SignalKind; x: number; y: number }
+  | { t: 'signal'; from: string; kind: SignalKind; x: number; y: number; intent?:'wait'|'retreat' }
   /** docs/16 #36: the helmsman has the wheel for a mark, or has given it back and why. */
   /** Owner, 2026-10-22 (server allstop.ts): an action of hers, a battle or a card stopped her — the phone brings its sail
    *  control down to nothing and lets go of the helm stick; she sails on only by her own hand. */
@@ -2436,6 +2459,11 @@ export interface PartyMember {
 }
 
 export interface PartyView {
+  orders?:boolean;
+  drill?:{id:string;a:number;b:number;stage:'offer'|'play'|'end';round:number;hp:[number,number];until:number;ready:number[];last?:[string,string];winner?:number};
+  crossings?:{a:number;b:number;thanks?:number}[];
+  mark?:{by:number;x:number;y:number;until:number};
+  poll?:{id:string;until:number;votes:Record<number,boolean>};
   id: number;
   leader: number;
   convoy: boolean;
@@ -2639,6 +2667,7 @@ export interface CaravanView {
 
 /** An outpost as its owner (or a would-be robber) sees it (docs/12 P7). */
 export interface OutpostView {
+  accounting?:{made?:Partial<Record<GoodId,number>>;lost?:Partial<Record<GoodId,number>>};
   id: string;
   kind: OutpostKind;
   island: number;
@@ -3507,6 +3536,8 @@ export interface RouteNodeView {
 }
 
 export interface GuildView {
+  meets?:{at:number;kind:'trade'|'explore'|'hunt'}[];
+  harbour?:{target:number;total:number;mine:number};
   id: number;
   name: string;
   tag: string;
@@ -3551,6 +3582,7 @@ export interface RecruitView {
 // ------------------------------------------------------------------ islands and holdings
 
 export interface HoldingView {
+  accounting?:{made?:Partial<Record<GoodId,number>>;lost?:Partial<Record<GoodId,number>>};usedVolume?:number;medicine?:{workers:number;work:number;full:boolean;left:number|null};
   island: number;
   name: string;
   region: RegionId;

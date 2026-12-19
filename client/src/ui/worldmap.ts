@@ -1497,8 +1497,8 @@ export class WorldMap {
     }
     // Groupmates' signal flags (docs/16 #35): a pennant and a ring pulsing out while it lasts.
     for (const sg of liveSignals(state)) {
-      drawSignalFlag(g, tx(sg.x), ty(sg.y), sg.kind, sg.age, 1.4);
-      label(`${sg.from}: ${signalName(sg.kind)}`, tx(sg.x), ty(sg.y) - 20, '#efe1b8');
+      drawSignalFlag(g, tx(sg.x), ty(sg.y), sg.kind, sg.age, 1.4, sg.intent);
+      label(`${sg.from}: ${signalName(sg.kind, sg.intent)}`, tx(sg.x), ty(sg.y) - 20, '#efe1b8');
     }
     // Her guards hired at sea (owner, 2026-10-25): a gold ring and «Охрана · 12:34» over each.
     for (const e of state.hire?.escorts ?? []) {

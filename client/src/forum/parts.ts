@@ -174,9 +174,13 @@ export function postCard(p: any, topic: any): string {
   const role = p.official ? 'var(--c-official)' : tint(a);
   const me = state.me.user;
   const actions: string[] = [];
+  // Public tracker for the two confirmed fixes in the December server release.
+  const tracked=!p.hidden&&(p.id===219||p.id===221);
+  const answer=p.id===219?223:225;
+  const status=tracked?`<div class="f-replyto"><a href="${href('p/'+answer)}">${LANG==='ru'?'Исправление выпущено':'Fix released'} · forum221-20261213</a> · ${LANG==='ru'?'При повторе укажите версию игры и шаги.':'If it recurs, include the game version and steps.'}</div>`:'';
   // (forum post 69: a news topic is answered in its discussion, not here — no «Ответить», no «Цитата»)
   if (me && topic && !topic.noReply && (!topic.locked || state.staff)) {
-    actions.push(act('reply', 'reply', t('reply'), p.id));
+    actions.push(act('reply', 'reply', tracked?(LANG==='ru'?'Повторилось':'Report recurrence'):t('reply'), p.id));
     actions.push(act('quote', 'quote', t('quote'), p.id));
   }
   if (p.canEdit) actions.push(act('edit', 'edit', t('edit'), p.id));
@@ -195,7 +199,7 @@ ${authorCol(a)}
 <div class="f-pbody">
 <header class="f-phead">${p.official ? `<span class="f-badge f-b-official">${ico('official', 'f-ico f-ico-s')}${esc(t('official_answer'))}</span>` : ''}${when(p.at)}${p.editedAt ? `<span class="f-edited" title="${esc(fullDate(p.editedAt))}">${esc(t('edited'))} ${esc(ago(p.editedAt))}${p.editedBy ? ` ${esc(t('edited_by'))} ${esc(p.editedBy)}` : ''}</span>` : ''}<a class="f-num" href="#p${p.id}" data-act="anchor" data-id="${p.id}">#${p.num}</a></header>
 ${p.replyTo ? `<div class="f-replyto">${ico('reply', 'f-ico f-ico-s')}${esc(t('reply_to'))} <a href="${href(`p/${p.replyTo.id}`)}">${esc(p.replyTo.name)}</a></div>` : ''}
-${body}
+${body}${status}
 <footer class="f-pfoot">${reactBar(p)}<div class="f-actions">${rep}${actions.join('')}</div></footer>
 </div></article>`;
 }

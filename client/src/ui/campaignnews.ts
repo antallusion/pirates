@@ -22,7 +22,7 @@ export interface CampaignNewsHooks {
   toast(text: string): void;
   card(title: string, text: string): void;
   /** Her way at a fork. */
-  choose(id: string): void;
+  choose(id: string): boolean | void;
 }
 
 const queue: News[] = [];
@@ -134,7 +134,7 @@ function tell(m: News, h: CampaignNewsHooks): void {
     <button type="button" class="btn btn-small btn-primary" data-cway="${esc(w.id)}">${esc(L('choose'))}</button></div>`).join('')}</div>`;
   const sheet = openSheet({ title: L('fork'), body, height: 'auto', cls: 'cn-sheet' });
   sheet.panel.querySelectorAll<HTMLElement>('[data-cway]').forEach((b) => b.addEventListener('click', () => {
-    h.choose(b.dataset.cway!);
+    if (h.choose(b.dataset.cway!) === false) return;
     sheet.close('button');
   }));
 }

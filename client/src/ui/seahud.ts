@@ -792,13 +792,26 @@ export class SeaHud {
         this.newsSheet?.close('button');
         g.tab?.(btn.dataset.tab ?? 'market');
       }));
-      // (forum 2026-11-07, the owner: «при нажатии на задания надо модалку открывать где все написано»): a tap on the
-      // row itself, not on its button — the task's card, its «Плыть» the same run as the row's
       for (const el of [top, mine]) el.querySelectorAll<HTMLElement>('.gs-row[data-gkey]').forEach((row) => {
         row.classList.add('gs-tap');
+        const key = row.dataset.gkey!;
+        const sail = row.querySelector<HTMLElement>('[data-gsail]');
+        const details = () => g.card?.(key, () => this.newsSheet?.close('button'));
+        const art = row.querySelector<HTMLElement>('.gs-ico');
+        if (sail && art) {
+          art.tabIndex = 0;
+          art.setAttribute('role','button');
+          art.setAttribute('aria-label',lang() === 'ru' ? 'Подробнее о задании' : 'View task details');
+          art.title = art.getAttribute('aria-label')!;
+          art.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); details(); }
+          });
+        }
         row.addEventListener('click', (e) => {
           if ((e.target as HTMLElement).closest('button')) return;
-          g.card?.(row.dataset.gkey!, () => this.newsSheet?.close('button'));
+          if (!sail || art?.contains(e.target as Node)) { details(); return; }
+          this.newsSheet?.close('button');
+          g.go(key);
         });
       });
       // docs/36: «Взять» on the campaign's quest — taken where she is; the sheet stays, the row turns to «Плыть»

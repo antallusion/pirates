@@ -958,6 +958,7 @@ export function sanitizeProfile(raw: Profile): Profile {
   return p;
 }
 
+import {PASTS as OFFICER_PASTS} from '../../../shared/src/data/fates.ts';
 function companyView(p: Profile, ship: ShipEntity | null, now: number): PrivateState['company'] {
   const c = p.company;
   return {
@@ -972,13 +973,14 @@ function companyView(p: Profile, ship: ShipEntity | null, now: number): PrivateS
       id: o.id, name: o.name, role: o.role, level: o.level, traits: o.traits, loyalty: Math.round(o.loyalty),
       wound: o.wound && o.wound.until > now ? (o.wound.heavy ? 'heavy' : 'light') : null, away: officerFactor(o, now) <= 0 && !o.wound,
       orderReady: o.orderReady, unique: o.unique, warned: o.warnedAt !== undefined,
-      ...(o.fate ? { fate: { past: o.fate.past, request: o.fate.request ? { ...o.fate.request } : null, love: o.fate.love ? { port: o.fate.love.port, name: o.fate.love.name } : null } } : {}),
+      ...(o.fate ? { fate: { memory:o.fate.memory?.slice(),story:OFFICER_PASTS[o.fate.past]?.[1],past: o.fate.past, request: o.fate.request ? { ...o.fate.request } : null, love: o.fate.love ? { port: o.fate.love.port, name: o.fate.love.name } : null } } : {}),
     })),
     slots: ship ? officerBerths(ship) : 1,
     traits: c.traits,
     unrest: unrestWord(c),
     wagesPerHour: Math.round((wagesPerHour(c) * wageMul(ship) + escortUpkeep(p, ship)) * 10) / 10,
     owed: Math.round(c.owed),
+    paydayIn:Math.max(0,Math.ceil((ship?.talentReady.payday||now+600)-now)),
     memorial: c.memorial,
     mutiny: c.mutiny ? { ringleader: c.mutiny.ringleader, mutineers: c.mutiny.mutineers, payCost: mutinyPayCost(c), left: Math.max(0, Math.round(MUTINY_TIMEOUT - (now - c.mutiny.at))) } : null,
     practice: Object.fromEntries(Object.entries(c.practice ?? {}).map(([k, v]) => [k, Math.floor(v)])) as Record<Profession, number>,

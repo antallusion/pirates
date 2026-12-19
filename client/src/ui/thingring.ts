@@ -131,6 +131,9 @@ export function thingRingChoices(t: Pick<Thing, 'kind' | 'name' | 'own' | 'done'
     case 'way':
       act('moor', 'ui_anchor');
       break;
+    case 'isle':
+      if (!t.own) out.push({ id: 'act', art: 'map_cove', label: lang() === 'ru' ? 'Высадиться' : 'Land', title: name });
+      break;
   }
   out.push({ id: 'go', art: 'talent_nav_wake_rider', label: L('go'), title: L('goT', { name }) });
   if (t.kind === 'isle' && t.own) out.push({ id: 'home', art: 'tab_isles', label: L('home'), title: L('homeT') });
@@ -202,7 +205,13 @@ export function thingRingAbout(): string {
 function where(t: Thing): { x: number; y: number; r: number } | null {
   if (!deps) return null;
   const z = deps.zoom();
-  return { x: deps.sx(t.x), y: deps.sy(t.y), r: Math.max(16, Math.min(t.kind === 'isle' ? 90 : 60, t.r * z)) };
+  let x = deps.sx(t.x), y = deps.sy(t.y);
+  // The centre of a large island can already be off screen when its beach is tapped.
+  if (t.kind === 'isle' && x >= -t.r*z && x <= innerWidth + t.r*z && y >= -t.r*z && y <= innerHeight + t.r*z) {
+    x = Math.min(innerWidth - 80, Math.max(80, x));
+    y = Math.min(innerHeight - 72, Math.max(72, y));
+  }
+  return { x, y, r: Math.max(16, Math.min(t.kind === 'isle' ? 90 : 60, t.r * z)) };
 }
 
 /** Open the ring about a thing (`kind:id`). False when there is nothing to offer. */

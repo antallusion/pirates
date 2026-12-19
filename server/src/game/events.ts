@@ -665,6 +665,7 @@ export function eventShipLost(game: Game, ship: ShipEntity): void {
 export function eventViews(game: Game): WorldEventView[] {
   const list: WorldEventView[] = game.worldEvents.active(game).map((e) => ({
     id: e.id, kind: e.kind, title: e.title, region: e.region, port: e.port, x: Math.round(e.x), y: Math.round(e.y),
+    ...(Number.isFinite(e.started) && e.ends > e.started ? { durationSec: Math.ceil((e.ends - e.started) / 1000) } : {}),
     endsIn: Math.max(0, Math.round((e.ends - game.wallNow()) / 1000)), by: e.by, stage: e.stage, quarantine: e.quarantine,
   }));
   // Sunken Glory: a legendary wreck is marked for the whole sea for 48 hours.

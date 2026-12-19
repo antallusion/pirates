@@ -379,6 +379,8 @@ test('a captain back at the helm mid-boarding (a reload) sees her fight at once 
   const npc = foeAlongside(game, ship, 30);
   c.push({ t: 'board', target: npc.id, aggression: 'standard' });
   assert.ok(ship.boarding?.fight.tac, 'the battle is laid out');
+  const before = c.last('board_tac')?.view;
+  assert.ok(before);
   const token = c.last('welcome')!.token;
   // The page reloads: a new line with her token, the fight still running on the server.
   const c2 = new Conn();
@@ -386,6 +388,8 @@ test('a captain back at the helm mid-boarding (a reload) sees her fight at once 
   c2.push({ t: 'hello', v: PROTOCOL_VERSION, token });
   const v = c2.last('board_tac')?.view;
   assert.ok(v && v.stacks.length >= 4, 'the field is sent with the login');
+  for(const key of ['active','ends','mine','reach','melee','shoot','deploy','stacks','order'] as const)
+    assert.deepEqual(v[key],before[key],key);
   const iInit = c2.inbox.findIndex((m) => m.t === 'init'), iTac = c2.inbox.findIndex((m) => m.t === 'board_tac');
   assert.ok(iInit >= 0 && iTac > iInit, 'after the init, which would clear it');
 });

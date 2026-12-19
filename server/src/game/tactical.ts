@@ -375,7 +375,10 @@ export function stepTactical(game: Game, a: ShipEntity, b: ShipEntity): void {
     const h = bt.heroes[side];
     if (!h.input.human) continue;
     const ses = game.sessionOf(side ? b : a);
-    if (helmFallback(h, !ses || ses.disconnectedAt !== null)) bt.seq++;
+    // Let a brief socket interruption recover without silently accepting deployment.
+    // Neither the deployment nor turn deadline is paused. Gone for 3s: normal fallback.
+    const absent = !ses || (ses.disconnectedAt !== null && game.now - ses.disconnectedAt >= 3);
+    if (helmFallback(h, absent)) bt.seq++;
   }
   const seq = bt.seq;
   stepBattle(bt, game.tacNow(), rngOf(game, a));

@@ -31,7 +31,9 @@ const ru = () => (lang() === 'ru' ? 1 : 0);
 const goodName = (g: GoodId) => serverText(GOODS[g]?.name ?? g);
 
 export const goalName = (g: LfgGoal) => LFG_GOAL_DEFS[g].name[ru()];
-export const signalName = (k: SignalKind) => SIGNAL_DEFS[k].name[ru()];
+export const signalName = (k: SignalKind, intent?: 'wait' | 'retreat') =>
+  k === 'regroup' && intent === 'wait' ? ['Wait', 'Ждите'][ru()] :
+  k === 'regroup' && intent === 'retreat' ? ['Retreat', 'Отходим'][ru()] : SIGNAL_DEFS[k].name[ru()];
 
 /** The line a posting's flag carries over the ship and on the charts: "Hunting · lv 4–9". */
 export function lfgLabel(tag: string | undefined | null): string | null {
@@ -308,26 +310,26 @@ export function wireGuildYard(root: HTMLElement, send: (m: ClientMsg) => void): 
 
 // ------------------------------------------------------------------ 35. signal flags
 
-/** The HUD's row of flags for a captain in a group at sea: five buttons, a finger wide. */
+/** The HUD's row of flags for a captain in a group at sea: standard signals and two group orders. */
 export function signalBar(): string {
-  return `<span class="sg-lbl">${icon('talent_cmd_signal_flags', '⚑', 'ico-sm')}</span>${SIGNALS.map((k) => `<button class="sg-btn" data-signal="${k}" style="--sg:${SIGNAL_DEFS[k].color}" title="${esc(signalName(k))}" aria-label="${esc(signalName(k))}">${icon(SIGNAL_DEFS[k].icon, '⚑', 'sg-ico')}<span>${esc(L(`sg_${k}` as 'sg_follow'))}</span></button>`).join('')}`;
+  return `<span class="sg-lbl">${icon('talent_cmd_signal_flags', '⚑', 'ico-sm')}</span>${SIGNALS.map((k) => `<button class="sg-btn" data-signal="${k}" style="--sg:${SIGNAL_DEFS[k].color}" title="${esc(signalName(k))}" aria-label="${esc(signalName(k))}">${icon(SIGNAL_DEFS[k].icon, '⚑', 'sg-ico')}<span>${esc(L(`sg_${k}` as 'sg_follow'))}</span></button>`).join('')}<div style="display:flex;gap:4px;flex:1 0 100%">${(['wait','retreat'] as const).map(intent => `<button type="button" class="sg-btn" data-signal="regroup" data-intent="${intent}" style="--sg:${intent==='wait'?'#ffdc77':'#ff9769'};min-height:44px" aria-label="${signalName('regroup',intent)}">${intent==='wait'?'Ⅱ':'↩'}<span>${signalName('regroup',intent)}</span></button>`).join('')}</div>`;
 }
 
 /** A groupmate's flag, as a toast. */
-export function signalToast(state: ClientState, m: { from: string; kind: SignalKind; x: number; y: number }): string {
+export function signalToast(state: ClientState, m: { from: string; kind: SignalKind; intent?: 'wait' | 'retreat'; x: number; y: number }): string {
   const own = state.self?.name === m.from;
-  return own ? L('sg_you', { signal: signalName(m.kind) }) : L('sg_toast', { name: m.from, signal: signalName(m.kind), where: distText(state, m.x, m.y) });
+  return own ? L('sg_you', { signal: signalName(m.kind, m.intent) }) : L('sg_toast', { name: m.from, signal: signalName(m.kind, m.intent), where: distText(state, m.x, m.y) });
 }
 
 /** The live flags (the rest have had their time). */
-export function liveSignals(state: ClientState): { from: string; kind: SignalKind; x: number; y: number; age: number }[] {
+export function liveSignals(state: ClientState): { from: string; kind: SignalKind; intent?: 'wait' | 'retreat'; x: number; y: number; age: number }[] {
   const now = performance.now() / 1000;
   return state.signals.map((s) => ({ ...s, age: now - s.at })).filter((s) => s.age < SIGNAL_TTL);
 }
 
 /** A signal's flag on a chart: a pole, a swallow-tailed pennant in the signal's colour, and a ring that pulses out. */
-export function drawSignalFlag(g: CanvasRenderingContext2D, x: number, y: number, kind: SignalKind, age: number, size = 1): void {
-  const col = SIGNAL_DEFS[kind].color;
+export function drawSignalFlag(g: CanvasRenderingContext2D, x: number, y: number, kind: SignalKind, age: number, size = 1, intent?: 'wait' | 'retreat'): void {
+  const col = intent === 'retreat' ? '#ff9769' : intent === 'wait' ? '#ffdc77' : SIGNAL_DEFS[kind].color;
   const k = (age % 1.6) / 1.6;
   g.save();
   g.globalAlpha = Math.max(0, 1 - age / SIGNAL_TTL) * 0.9 + 0.1;
@@ -349,6 +351,18 @@ export function drawSignalFlag(g: CanvasRenderingContext2D, x: number, y: number
   g.lineTo(x + 0.75 * size, y - 5 * size);
   g.closePath();
   g.fill();
+  const glyph = intent === 'wait' ? 'Ⅱ' : intent === 'retreat' ? '↩' : kind === 'help' ? '!' : '';
+  if (glyph) {
+    g.fillStyle = '#132031';
+    g.beginPath();
+    g.arc(x, y - 6 * size, 7 * size, 0, 2 * Math.PI);
+    g.fill();
+    g.fillStyle = '#fff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = 'bold ' + 11 * size + 'px system-ui';
+    g.fillText(glyph, x, y - 6 * size);
+  }
   g.restore();
 }
 

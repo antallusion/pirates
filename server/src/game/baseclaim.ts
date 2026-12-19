@@ -566,6 +566,7 @@ function lose(game: Game, h: Holding, isl: Island, c: IsleClaim): void {
       const k = Math.floor(n * share);
       if (k <= 0) continue;
       bag[g] = n - k;
+      if(bag===h.store){const totals=((h.accounting??={}).lost??={});totals[g]=(totals[g]??0)+k;}
       if (!bag[g]) delete bag[g];
       lost += k;
     }

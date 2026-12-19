@@ -60,6 +60,7 @@ export interface Resident {
 }
 
 export interface Outpost {
+  accounting?:{made?:Partial<Record<GoodId,number>>;lost?:Partial<Record<GoodId,number>>};
   id: string;
   owner: number;
   ownerName: string;
@@ -290,7 +291,11 @@ export function estateProduce(game: Game, h: Holding, hours: number, add: (g: Go
   const tw = strength(h, 'try_works') * residentMul(h, 'try_works');
   if (tw > 0) convert({ orca_tooth: 2, whalebone: 1 }, 'scrimshaw', 1, Math.floor(2 * hours * tw));
   const herbs = h.residents?.filter((r) => r.prof === 'herbalist').length ?? 0;
-  if (herbs) add('medicine', (2 * herbs * hours) / 24);
+  if (herbs) {
+    const work = (h.herbalistHours ?? 0) + herbs * hours;
+    h.herbalistHours = work % 12;
+    if (work >= 12) add('medicine', Math.floor(work / 12));
+  }
 }
 
 /** The island's forge serves gear (tempering, reforging, mending) to its owner lying off it. */
@@ -517,6 +522,7 @@ function addStore(o: Outpost, g: GoodId, n: number, cap: number): void {
   const used = Object.values(o.store).reduce((a, x) => a + (x ?? 0), 0);
   const k = Math.max(0, Math.min(cap - used, n));
   if (k > 0) o.store[g] = (o.store[g] ?? 0) + k;
+  if(k>0){const totals=((o.accounting??={}).made??={});totals[g]=(totals[g]??0)+k;}
 }
 
 function fillOf(o: Outpost): number {
@@ -544,7 +550,7 @@ export function stepEstate(game: Game): void {
       const ex = OUTPOSTS[o.kind].extra;
       if (ex && S.rng.chance(Math.min(1, ex.chance * (mins / 60)))) addStore(o, ex.good, 1, cap);
       // A sulphur pit's mountain rumbles: now and then a fall buries part of the store.
-      if (o.kind === 'sulfur' && S.rng.chance(0.01 * (mins / 60))) for (const g of Object.keys(o.store) as GoodId[]) o.store[g] = Math.floor((o.store[g] ?? 0) * 0.7);
+      if (o.kind === 'sulfur' && S.rng.chance(0.01 * (mins / 60))) for (const g of Object.keys(o.store) as GoodId[]) {const before=o.store[g]??0;o.store[g] = Math.floor((o.store[g] ?? 0) * 0.7);{const totals=((o.accounting??={}).lost??={});totals[g]=(totals[g]??0)+(before-o.store[g]!);}}
       o.lastWork += mins * 60_000;
       touch(game);
     }
@@ -574,7 +580,7 @@ export function stepEstate(game: Game): void {
       const take = Math.min(Math.floor(k / 2), Math.floor((s.ship.stats.holdVolume - cargoVolume(s.ship.cargo)) / GOODS[g].volume));
       if (take <= 0) continue;
       s.ship.cargo[g] = (s.ship.cargo[g] ?? 0) + take;
-      o.store[g] = k - take;
+      o.store[g] = k - take;{const totals=((o.accounting??={}).lost??={});totals[g]=(totals[g]??0)+take;}
       n += take;
     }
     s.profile!.infamy += 10;
@@ -632,7 +638,7 @@ function stepRaid(game: Game, o: Outpost, isl: Island): void {
     // Forum 153: the guard stands — the militia saves a quarter of what they would carry off, the battery half.
     const guard = GUARDS[o.guard];
     const loss = S.rng.range(0.3, 0.6) * guard.loss;
-    for (const g of Object.keys(o.store) as GoodId[]) o.store[g] = Math.floor((o.store[g] ?? 0) * (1 - loss));
+    for (const g of Object.keys(o.store) as GoodId[]) {const before=o.store[g]??0;o.store[g] = Math.floor((o.store[g] ?? 0) * (1 - loss));{const totals=((o.accounting??={}).lost??={});totals[g]=(totals[g]??0)+(before-o.store[g]!);}}
     const pct = Math.round(loss * 100);
     const body = o.guard === 'battery'
       ? `Nobody came in time. The raiders took ${pct}% of the store at ${isl.name}. Your battery fired on them the whole time and saved half of it.`
@@ -693,7 +699,7 @@ export function outpostView(game: Game, o: Outpost, account: number): OutpostVie
   return {
     id: o.id, kind: o.kind, island: o.island, name: isl.name, region: isl.region, x: Math.round(isl.x), y: Math.round(isl.y), level: o.level, good: outpostGood(o.kind, isl.biome),
     rate: Math.round(rate * 10) / 10, store: Math.floor(used), cap, fullIn: used >= cap ? 0 : Math.round(((cap - used) / Math.max(0.01, rate)) * 3600), claimUntil: o.claimUntil,
-    workers: o.workers, residents: res, guard: o.guard, renewFee: claimCost(REGIONS[isl.region].safety), raid: o.raid ? Math.max(0, Math.round((o.raid.until - game.wallNow()) / 1000)) : null, mine: o.owner === account, owner: o.ownerName,
+    workers: o.workers, residents: res, guard: o.guard, renewFee: claimCost(REGIONS[isl.region].safety), raid: o.raid ? Math.max(0, Math.round((o.raid.until - game.wallNow()) / 1000)) : null, mine: o.owner === account, owner: o.ownerName,...(o.owner===account?{accounting:o.accounting}:{}),
     auto: o.auto !== null,
   };
 }

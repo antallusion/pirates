@@ -2173,7 +2173,7 @@ export class Hud {
       drawLfgFlag(g, tx(e.x), ty(e.y), e.goal, 0.9);
     }
     // Groupmates' signal flags (docs/16 #35): held on the rim when beyond the dial, with a pulsing ring.
-    for (const sg of liveSignals(state)) drawSignalFlag(g, clamp(tx(sg.x), 8, c.width - 8), clamp(ty(sg.y), 12, c.height - 4), sg.kind, sg.age, 1);
+    for (const sg of liveSignals(state)) drawSignalFlag(g, clamp(tx(sg.x), 8, c.width - 8), clamp(ty(sg.y), 12, c.height - 4), sg.kind, sg.age, 1, sg.intent);
     // World bosses within reach: a large violet ring.
     g.strokeStyle = '#b07ae0';
     g.lineWidth = 2;
@@ -2672,7 +2672,7 @@ export class Hud {
 
   /** docs/16 #35: the signal flags, a finger wide each, for a captain in a group at sea. */
   private lastSignalsKey = '';
-  onSignal: (kind: SignalKind) => void = () => {};
+  onSignal: (kind: SignalKind, intent?: 'wait' | 'retreat') => void = () => {};
   private drawSignals(state: ClientState): void {
     const el = $('hud-signals');
     const on = (state.party?.members.length ?? 0) > 1 && !!state.ownDisplay && !state.self?.dockedAt;
@@ -2680,9 +2680,11 @@ export class Hud {
     if (key === this.lastSignalsKey) return;
     this.lastSignalsKey = key;
     el.classList.toggle('hidden', !on);
+    el.style.flexWrap = 'wrap';
     el.innerHTML = on ? signalBar() : '';
     el.querySelectorAll<HTMLElement>('[data-signal]').forEach((b) => (b.onclick = () => {
-      this.onSignal(b.dataset.signal as SignalKind);
+      const intent = b.dataset.intent;
+      this.onSignal(b.dataset.signal as SignalKind, intent === 'wait' || intent === 'retreat' ? intent : undefined);
       b.classList.add('sent');
       setTimeout(() => b.classList.remove('sent'), 600);
     }));

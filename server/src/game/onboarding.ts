@@ -30,6 +30,7 @@ import { pursuitOf, startPursuit } from './pursuit.ts';
 import { autosailOf, dropPaused, pausedCourse, startAutosail, stopAutosail } from './autosail.ts';
 
 export interface Tutorial {
+  voyageRewards?: {start:number;paid:number;items:{silver:number;xp:number;key:string}[]};
   on: boolean; // walking the First Watch
   stage: number; // index into STAGES; STAGES.length = done
   at: number; // wall time the stage began
@@ -322,7 +323,7 @@ export const PRACTICE_FLOOR = 0.7;
 /** …and the share of her hull they leave her: she is there to be boarded, not sunk (docs/23 item 79). */
 export const PRACTICE_HULL = 0.3;
 /** …and the share of her pupil's hull the raider's guns leave: the lesson tows no one home. */
-export const PUPIL_HULL = 0.25;
+export const PUPIL_HULL = 0.75;
 /** Each novice's practice raider (entity id). */
 const raiders = new WeakMap<PlayerSession, number>();
 
@@ -605,6 +606,20 @@ export function onboardingSecond(game: Game, s: PlayerSession): void {
   if (!p || !ship) return;
   const t = p.tutorial;
   let changed = false;
+  const rewards=t.voyageRewards;
+  if(!t.on&&rewards&&rewards.paid<rewards.items.length){
+    const earned=Math.min(rewards.items.length,Math.floor((p.stats.distance-rewards.start)/500));
+    while(rewards.paid<earned){
+      const r=rewards.items[rewards.paid++];
+      p.gold+=r.silver;
+      if(r.xp&&addXp(p,r.xp))game.sendTo(s,{t:'toast',msg:'Level '+p.level+'!',kind:'xp'});
+      ship.level=p.level;
+      game.db.ledger(s.accountId,'tutorial',r.silver,r.key);
+      game.sendTo(s,{t:'toast',kind:'gold',msg:'Морская практика '+rewards.paid+'/'+rewards.items.length+' · +'+r.silver+' серебра'+(r.xp?' · +'+r.xp+' опыта':'')});
+      changed=true;
+    }
+    if(rewards.paid===rewards.items.length)delete t.voyageRewards;
+  }
   // The first quarter of an hour (docs/23 item 83): when it is over, the optional things open, told once.
   const wasFresh = fresh(p);
   if ((t.played ?? FRESH_SECS) < FRESH_SECS) t.played = (t.played ?? 0) + 1;
@@ -730,6 +745,13 @@ export function onboardingAction(game: Game, s: PlayerSession, action: 'skip_sta
   if (action === 'skip_stage' && t.on && inLessons(t)) nextLesson(game, s, 'skip');
   else if (action === 'skip_stage' && t.on && t.stage < STAGES.length) advance(game, s, 'skip');
   else if (action === 'skip_all' && t.on) {
+    if(!t.voyageRewards&&t.stage<STAGES.length){
+      const items=[] as {silver:number;xp:number;key:string}[];
+      if(t.stage===0&&t.lesson!==undefined)for(const l of LESSONS.slice(t.lesson))items.push({silver:10,xp:0,key:'lesson:'+l.id});
+      for(let i=t.stage;i<STAGES.length;i++)items.push({silver:50,xp:tutorialStageXp(p.level,i),key:STAGES[i].id});
+      t.voyageRewards={start:p.stats.distance+Math.max(0,s.ship?.distanceLog||0),paid:0,items};
+      game.sendTo(s,{t:'toast',kind:'good',msg:'Оставшиеся награды обучения · по одной за каждые 500 м пути. Всего '+items.length+'.'});
+    }
     funnelMark(s.accountId, 'fw_skip', game.wallNow());
     skippingAll = true;
     try {

@@ -3299,9 +3299,16 @@ export function aiChoice(bt: TacBattle, rng: Rng): TacAction {
   const own = alive(bt).filter((o) => o.side === s.side);
   // Owner, 2026-10-16: her skill on a boarding (none in the land's fights: their mind as calibrated).
   const smart = boardRules(bt);
-  const skill = smart ? aiSkill(bt, s.side) : 0;
+  const learning = bt.tutor === 1-s.side && !bt.heroes[s.side].input.human;
+  const skill = smart ? (learning ? Math.min(.38,aiSkill(bt,s.side)) : aiSkill(bt, s.side)) : 0;
+  // Veterans favour imminent enemy turns. No script bonuses for auto-playing humans.
+  const tempo = (t: TacStack) => {
+    if (skill < .65 || t.skip || smods(bt,t).still) return 1;
+    const i = bt.queue.indexOf(t.id);
+    return i < 0 ? 1 : 1 + (.12 * skill)/(1+i);
+  };
   const A = TAC_AI_SMART;
-  const killBonus = (t: TacStack, dmg: number) => (smart && dmg >= hpOf(t) ? threat(bt, t) * A.kill * skill : 0);
+  const killBonus = (t: TacStack, dmg: number) => (smart && !learning && dmg >= hpOf(t) ? threat(bt, t) * A.kill * skill : 0);
   // docs/25 item 62: on a deck, the hexes the mast, a barrel, crates or a gun shield from her shooters.
   const guns = onDeck(bt) ? foes.filter((t) => isShooter(t) && t.shots > 0 && !smods(bt, t).blind) : [];
   const covered = (h: number) => guns.some((t) => coverAt(bt, h, t.hex) >= 0);
@@ -3314,7 +3321,7 @@ export function aiChoice(bt: TacBattle, rng: Rng): TacAction {
     let best = foes[0], bv = -1;
     for (const t of foes) {
       const dmg = blow(bt, s, t, 'shot', null).dmg;
-      const v = valueOf(bt, t, dmg) * nap(t) + onFlag(t) + killBonus(t, dmg);
+      const v = valueOf(bt, t, dmg) * nap(t) * tempo(t) + onFlag(t) + killBonus(t, dmg);
       if (v > bv) {
         bv = v;
         best = t;
@@ -3332,7 +3339,7 @@ export function aiChoice(bt: TacBattle, rng: Rng): TacAction {
       const dmg = blow(bt, s, t, 'melee', null, h).dmg * (sp(s, 'double_strike') ? 2 : 1);
       const answered = t.ret && !sp(s, 'no_retaliation') && !sp(s, 'sweep') && dmg < hpOf(t);
       const ret = answered ? blow(bt, t, s, 'ret', null).dmg : 0;
-      const v = valueOf(bt, t, dmg) * nap(t) - (answered ? 0.5 * valueOf(bt, s, ret) : 0) - (h === s.hex ? 0 : 0.01 * (reach.get(h) ?? 0)) - (bt.cells[h] === 'F' ? threat(bt, s) * 0.1 : 0)
+      const v = valueOf(bt, t, dmg) * nap(t) * tempo(t) - (answered ? (skill>=.65 && ret>=hpOf(s) ? .8 : .5) * valueOf(bt, s, ret) : 0) - (h === s.hex ? 0 : 0.01 * (reach.get(h) ?? 0)) - (bt.cells[h] === 'F' ? threat(bt, s) * 0.1 : 0)
         - (bt.siege && bt.cells[h] === 'O' ? threat(bt, s) * 0.05 : 0) + onFlag(t) + (guns.length && covered(h) ? threat(bt, s) * 0.02 : 0) + killBonus(t, dmg);
       if (v > pv) {
         pv = v;
@@ -3604,11 +3611,16 @@ function flagsOf(bt: TacBattle, s: TacStack): Partial<TacStackView> {
 /** Owner, 2026-10-18: the abilities' holds on a stack now (her card and the field's marks): either side's. */
 function heldOf(bt: TacBattle, s: TacStack): Partial<TacStackView> {
   const ids = new Set<SkillId>();
+  const heldRounds:Partial<Record<SkillId,number>>={};
   for (const h of bt.heroes) for (const f of h.fx) if (f.id.startsWith('sk_') && f.until >= bt.round && (f.on === s.id || (f.on === undefined && (!!f.foe) !== (h === bt.heroes[s.side])))) {
     const id = f.id.slice(3);
-    if (id !== 'taunt_self') ids.add(id as SkillId);
+    if (id !== 'taunt_self') {
+      const key=id as SkillId;
+      ids.add(key);
+      heldRounds[key]=Math.max(heldRounds[key]??0,f.until-bt.round+1);
+    }
   }
-  return ids.size ? { held: [...ids] } : {};
+  return ids.size ? { held: [...ids], heldRounds } : {};
 }
 
 /** Owner, 2026-10-10: the stack card's lift on her blows, shots and what she takes (stackBonus), percent. */

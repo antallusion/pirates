@@ -111,7 +111,7 @@ import { detonateFireship, fireMount, isTethered, mountReloadTime, shipyardMount
 import { STATION_NAMES, floodCapacity, setStation, stepFlooding } from './damagecontrol.ts';
 import { Rng } from '../../../shared/src/rng.ts';
 import { encodeSnap } from '../../../shared/src/codec.ts';
-import { polarEfficiency, relWindDeg, stepSailing } from '../../../shared/src/sim/sailing.ts';
+import { targetSpeed, polarEfficiency, relWindDeg, stepSailing } from '../../../shared/src/sim/sailing.ts';
 import { cargoValue, cargoVolume } from '../../../shared/src/sim/shipstats.ts';
 import type { AmmoStock, Cargo } from '../../../shared/src/sim/shipstats.ts';
 import { windAt } from '../../../shared/src/sim/wind.ts';
@@ -147,7 +147,7 @@ import { coloursOnUndock, coloursOnWanted, coloursSecond, setColours, setNoBoard
 import { isColours } from '../../../shared/src/data/colours.ts';
 import { HoldingsHub, build, demolish, holdingsFor, islandService, islandYard, rentIsland, setAutoRenew, setWindow, stepHoldings, storeMove, treasuryMove } from './holdings.ts';
 import type { Holding } from './holdings.ts';
-import { GuildHub, allied, answerInvite, answerRequest, applyTo, motdOnLogin, setMotd, setRecruit, borrowShip, breakTreaty, declareWar, disbandGuild, dropContract, foundGuild, giveShip, guildNotify, guildOfShip, invite as guildInvite, kick as guildKick, leaveGuild, offerTreaty, onShipSunk, onWarKill, openOffice, postContract, proposePeace, pushGuild, raiseBase, returnShip, setFlagship, setRank, setTax, setToll, stepGuilds, storeMove as guildStore, treasury as guildTreasury } from './guilds.ts';
+import { GuildHub, allied, answerInvite, answerRequest, applyTo, motdOnLogin, planMeet, setMotd, setRecruit, borrowShip, breakTreaty, declareWar, disbandGuild, dropContract, foundGuild, giveShip, guildNotify, guildOfShip, invite as guildInvite, kick as guildKick, leaveGuild, offerTreaty, onShipSunk, onWarKill, openOffice, postContract, proposePeace, pushGuild, raiseBase, returnShip, setFlagship, setRank, setTax, setToll, stepGuilds, storeMove as guildStore, treasury as guildTreasury } from './guilds.ts';
 import { besieging, chooseOutcome, declareSiege, fortify, stepSieges } from './siege.ts';
 import type { ZoneRuntime } from '../zones/zone.ts';
 import { PostOffice, mailDelete, mailOnLogin, mailRead, mailSend, mailTake, marketAuction, marketBid, marketBuyOrder, marketCancel, marketFill, marketSell, sendMail, sendMarket, stepPost } from './post.ts';
@@ -193,7 +193,7 @@ export const XP_BOARDED = XP_UNITS.boarded;
  *  claimPrize) and the seconds no grapples bite her again. */
 export const BOARD_LOSS_PURSE = 0.08;
 export const BOARD_LOSS_SHIELD = 180;
-import { stepBridges } from './bridgefx.ts';
+import { stepBridges, salvageTarget } from './bridgefx.ts';
 import { bumpBlow } from './bump.ts'; // forum 40: a bump costs her own hull
 import { BERTH_MEN_ASK, berthCallOff, berthCallSecond, berthsFull, buyBerth, buyFigurehead, buyPlan, callBerth, launchBuild, moveBerth, orderBuild, rehireAshore, sellBerth, stepBuiltShip, swapBerth } from './shipbuilding.ts';
 import { ASHORE_DAYS } from '../../../shared/src/data/berths.ts';
@@ -441,6 +441,8 @@ const selfKey = (_k: string, x: unknown) => (typeof x === 'number' && !Number.is
 export const TORN_YOU = 'Your rigging is torn by the ram: speed −35% for a few seconds.';
 export const TORN_HER = 'Her rigging is torn: she is slowed for a few seconds.';
 
+import { fleetOrder } from './party.ts';
+import { basket } from './basket.ts';
 export class Game {
   readonly db: Db;
   readonly auth: AuthService;
@@ -1446,6 +1448,12 @@ export class Game {
       if ((!s.landable || (land && s.landable.island === land.island.name && !s.landable.action)) && !job && !s.ship.docked && !s.ship.landing) s.landable = shoreBossPrompt(this, s) ?? s.landable;
       // docs/18 II: a lair of the land's creatures within the boats' reach — the land key lands against it.
       if ((!s.landable || (land && s.landable.island === land.island.name && !s.landable.action)) && !job && !s.ship.docked && !s.ship.landing) s.landable = lairPrompt(this, s) ?? s.landable;
+      if (!s.ship.docked && !s.ship.landing && !s.ship.boarding && !stair && !legend && !city && !cove &&
+          (!s.landable || !s.landable.action || ['dig','dive'].includes(s.landable.action))) {
+        const hull = salvageTarget(this, s);
+        if (hull) s.landable = { action: 'raise', island: 'Salvage King', feature: hull.name,
+          blocked: s.ship.underFire(this.now) ? 'Not while under fire' : undefined };
+      }
       const wNow = this.weatherOf(s.ship);
       const wPrev = this.lastWeather.get(s);
       if (wPrev && wPrev !== wNow) this.sendTo(s, { t: 'toast', msg: WEATHER_TOAST[wNow], kind: wNow === 'storm' || wNow === 'black_storm' ? 'bad' : 'info' });
@@ -1493,9 +1501,11 @@ export class Game {
     baseline -= weariness(this, ship); // a long voyage wears on a crew
     baseline += tval(st, 'moraleBase'); // cooks, one-legged storytellers, superstition
     // A cook of her own island: lying by it, her spirits do not fall (forum 129).
+    const beforeSpirits=ship.morale;
     const drift = clamp(baseline - ship.morale, -1, 1);
     if (drift >= 0 || !cookKeeps(this, ship)) ship.morale += drift * st.moraleRegen;
     ship.morale = clamp(ship.morale, 0, 100);
+    if(ship.isPlayer)ship.noteSpirits(beforeSpirits,'Восстановление и усталость в пути');
 
     // Provisions: FOOD_PER_40 units feed 40 sailors for a minute (passage.ts), eaten every tenth second of each ship's own. (This runs on the
     // ship's own tick of each second, so `tick % 200` alone matched only ships whose id is a multiple of 20.)
@@ -2469,7 +2479,7 @@ export class Game {
     // Salvage King: a hull that went down whole can be raised for a while.
     if (!ship.isPlayer && !ship.fleetId && !ship.abyssSpawn && ship.npcRole !== 'ghost') {
       this.sunkHulls.push({ classId: ship.loadout.classId, name: ship.name.replace(/^Raised /, ''), x: ship.state.x, y: ship.state.y, t: this.now });
-      this.sunkHulls = this.sunkHulls.filter((h) => this.now - h.t < 600).slice(-40);
+      this.sunkHulls = this.sunkHulls.filter((h) => this.now - h.t < 600);
     }
     if (ship.hasFlag('scuttle_charges') && ship.isPlayer) blowMagazine(this, ship); // nobody gets her hold
     if (ship.isPlayer) {
@@ -3291,6 +3301,8 @@ export class Game {
       }
     }
     let free = ship.stats.holdVolume - cargoVolume(ship.cargo, ship.stats.contrabandVolumeMul, ship.stats.materialVolumeMul, ship.stats.provisionVolumeMul, ship.stats.cursedVolumeMul);
+    const salvageBefore=s.profile.gold, salvageGross=l.gold, salvageItems=l.items?.length||0;
+    let converted=0;
     const got: string[] = [];
     for (const id in l.cargo) {
       const g = id as GoodId;
@@ -3319,13 +3331,24 @@ export class Game {
       l.cargo = {};
       if (v > 0) {
         s.profile.gold += v;
-        this.db.ledger(s.accountId, 'loot', v, 'salvage_full');
+        converted=v;this.db.ledger(s.accountId, 'loot', v, 'salvage_full');
         this.toastShip(ship, `The hold is full: the rest of the salvage is broken up for ${v} silver.`, 'gold');
       }
     }
     if (l.items?.length) {
       l.items = l.items.filter((it) => !takeItem(this, s, it));
       this.pushSelf(s, true);
+    }
+    const items=salvageItems-(l.items?.length||0);
+    if(got.length||converted||items){this.sendTo(s,{t:'wreck_receipt',cargo:salvageGross?got.slice(0,-1):got,gross:salvageGross,net:s.profile.gold-salvageBefore-converted,converted,items});
+      if(l.claim&&l.claim.until>this.now){
+        const group=groupOfAccount(this,l.claim.account);
+        if(group?.members.includes(s.accountId))for(const id of group.members){
+          if(id===s.accountId)continue;
+          const mate=this.sessionByAccount(id);
+          if(mate)this.sendTo(mate,{t:'wreck_receipt',groupPickup:true,cargo:[],gross:0,net:0,converted:0,items:0});
+        }
+      }
     }
     if (!Object.keys(l.cargo).length && !l.items?.length) this.loot.delete(l.id);
   }
@@ -4166,6 +4189,14 @@ export class Game {
         return err(ferryGo(this, s, msg.to));
       case 'halt':
         return this.halt(s);
+      case 'fleet_order':return err(fleetOrder(this,s,msg));
+      case 'basket': {
+        if (!port) return err('You must be in port');
+        const problem=basket(this,s,port,msg,g=>shopEvent(this,s,port,g));
+        if(problem)err(problem);
+        if(msg.action==='pay'&&!problem){this.pushPort(s);this.pushSelf(s,true);}
+        return;
+      }
       case 'trade':
         return portAction((pt) => {
           const qty = Math.trunc(Number(msg.qty));
@@ -4602,7 +4633,7 @@ export class Game {
         sendRenown(this, s, true);
         return;
       case 'signal':
-        return err(sendSignal(this, s, msg.kind));
+        return err(sendSignal(this, s, msg.kind, msg.intent));
       case 'hero':
         return err(heroAction(this, s, msg)); // docs/17 H2
       case 'autosail':
@@ -4610,7 +4641,7 @@ export class Game {
         cancelApproach(this, s); // seaux: her own mark or the pill's stop drops an order waiting for arrival
         cancelRoute(this, s); // route: and the run to a goal's nearest place
         if (msg.stop) return stopAutosail(this, s, 'manual');
-        return err(startAutosail(this, s, Number(msg.x), Number(msg.y), msg.sail === undefined ? undefined : Number(msg.sail), Number.isFinite(Number(msg.near)) && msg.near !== undefined ? Math.max(20, Math.min(150, Number(msg.near))) : undefined));
+        return err(startAutosail(this, s, Number(msg.x), Number(msg.y), msg.sail === undefined ? undefined : Number(msg.sail), Number.isFinite(Number(msg.near)) && msg.near !== undefined ? Math.max(msg.shore===true ? 6 : 20, Math.min(150, Number(msg.near))) : undefined));
       case 'goto':
         // route (owner 2026-10-15): a goal of hers — the nearest place it is done, and the helmsman takes her there
         cancelApproach(this, s);
@@ -4907,6 +4938,7 @@ export class Game {
             return done(answerInvite(this, s, Math.trunc(Number(msg.id)), !!msg.accept));
           case 'recruit':
             return done(setRecruit(this, s, msg.note === null ? null : String(msg.note ?? '')));
+          case 'meet':return done(planMeet(this,s,msg.at,msg.kind));
           case 'motd':
             return done(setMotd(this, s, String(msg.text ?? '')));
           case 'apply':
@@ -5151,6 +5183,7 @@ export class Game {
     }));
     s.knownEntities.clear();
     s.sentRows.clear();
+    if(s.ship)s.ship.warnedBoarder=0;
     s.snapBase.reset(); // (the client starts its own anew at 'init')
     s.knownChunks.clear();
     this.lastSelf.delete(s); // the init carries the whole private state
@@ -5431,6 +5464,20 @@ export class Game {
     ship.docked = null;
     ship.voyageStart = this.now;
     delete ship.talentReady.wear;
+    // Forum 221. The admiral cannot chase down a fleeing patrol. Only the
+    // active campaign inspection gets a Crown search on departure.
+    if (s.profile!.quests.active.some(q => QUESTS_BY_ID[q.id]?.kind === 'campaign' && QUESTS_BY_ID[q.id]?.steps[q.step]?.type === 'customs') &&
+        Object.keys(ship.cargo).some(g => GOODS[g as GoodId].contraband && (ship.cargo[g as GoodId] ?? 0) > 0)) {
+      const crown = this.world.ports.find(p => p.faction === 'crown');
+      if (crown) {
+        const seized = customsSearch(this, s, crown);
+        if (seized.length) this.toastShip(ship, `Customs seized ${seized.join(', ')}.`, 'bad');
+        else {
+          this.toastShip(ship, 'Патруль Короны проверил трюм. Досмотр пройден.', 'good');
+          questEvent(this, s, { k: 'customs' });
+        }
+      }
+    }
     springAmbush(this, s);
     // Fair Share: a paid crew sails cheerful.
     ship.morale = Math.min(100, ship.morale + 5 * ship.rank('cmd_fair_share'));
@@ -5470,6 +5517,17 @@ export class Game {
   pushSelf(s: PlayerSession, force = false): void {
     if (!s.profile) return;
     const state = toPrivateState(s, this.now, this.worldView(s));
+    if(s.ship){
+      state.closingBoarder=s.ship.warnedBoarder??0;
+      state.notesAtSea={misses:s.ship.failedActions.slice(),spirits:s.ship.spirits.slice()};
+      const boat=s.ship, p=boat.sailParams(isNight(this.now),this.now),wind=this.windFor(boat);
+      const full={...boat.state,sail:1};
+      const speed=(override:Partial<typeof p>)=>targetSpeed(full,{...p,...override},wind)*1.943844;
+      const v=speed({}),round=(n:number)=>Math.round(n*10)/10;
+      state.sailReport={angle:Math.round(relWindDeg(boat.state.heading,wind)),wind:round(wind.strength),full:round(v),
+        sails:round(v-speed({sailHealth:1})),load:round(v-speed({loadFactor:1})),talents:round(v-speed({talent:undefined})),
+        hull:boat.hull<boat.stats.hullMax*.3&&!boat.stats.flags.has('regatta_equal')?round(v-v/.85):0};
+    }
     state.boosts = boostsView(this, s); // forum 45: the effects' row by her portrait
     state.spot = spotOf(this, s); // owner, 2026-11-02: the work at a spot's countdown (spotwork.ts)
     state.boats = boatsView(this, s); // owner, 2026-11-02: «Шлюпы с острова» under way (isleboats.ts)
@@ -5629,6 +5687,12 @@ export class Game {
 
       const wind = this.windFor(me);
       const weather = this.weatherOf(me);
+      const threat=cand.find(({o})=>o.closingBoard?.target===me.id&&o.closingBoard.until>this.now&&o.alive&&!o.boarding&&this.isHostile(o,me));
+      const closingBoarder=threat?.o.id??0;
+      if((me.warnedBoarder??0)!==closingBoarder){
+        me.warnedBoarder=closingBoarder;
+        this.sendTo(s,{t:'self_patch',patch:{closingBoarder}});
+      }
       const you: SelfRow = {
         x: me.state.x, y: me.state.y, h: me.state.heading, spd: me.state.speed, sail: me.state.sail, rud: me.state.rudder, sailT: me.input.sailTarget,
         hull: Math.round(me.hull), hullMax: me.stats.hullMax, sails: Math.round(me.sails), sailsMax: me.stats.sailHpMax, rudderHp: Math.round(me.rudderHp * 100) / 100,

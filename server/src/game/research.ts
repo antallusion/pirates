@@ -3,6 +3,7 @@
 // sails too; that experience researches the next tier of the hull's list, and a yard sells only what is researched.
 
 import { CHILDREN, FREE_XP_SHARE, initialResearch, isResearched, needsResearch, researchPrice, researchQuote, spendResearch } from '../../../shared/src/data/research.ts';
+import { levelRange, shipLevelOf } from '../../../shared/src/data/shiplevel.ts';
 import { GOODS } from '../../../shared/src/data/goods.ts';
 import { lackMore } from '../../../shared/src/data/buyfail.ts';
 import type { ResearchView } from '../../../shared/src/data/research.ts';
@@ -22,13 +23,23 @@ export function researchOf(p: Profile): ResearchView {
   return p.research;
 }
 
-/** Experience earned: the hull she sails has it too, and a twentieth of it goes into the free pool. */
+/** A completed branch earns a second free share on future voyages. No retroactive credit. */
 export function hullXp(p: Profile, amount: number): void {
-  if (!(amount > 0) || !p.loadout) return;
+  if (!Number.isFinite(amount) || !(amount > 0) || !p.loadout) return;
   const r = researchOf(p);
   const c = p.loadout.classId;
-  r.xp[c] = Math.round(((r.xp[c] ?? 0) + amount) * 10) / 10;
-  r.free = Math.round((r.free + amount * FREE_XP_SHARE) * 10) / 10;
+  const kids = CHILDREN[c];
+  const complete = kids?.length && kids.every(k => r.done.includes(k) || p.berths.some(b=>b.loadout.classId===k));
+  const before = r.xp[c] ?? 0;
+  const level = shipLevelOf(p.loadout);
+  const mastered = level === levelRange(c)[1] && levelRange(c)[0] < level;
+  const mentor = mastered && level === 10 && !!SHIP_CLASSES[c].list;
+  const boost = mastered && kids?.length && !complete ? 1.2 : 1;
+  const after = Math.round((before + amount * boost) * 10) / 10;
+  r.xp[c] = after;
+  // Work in tenths and compute the difference on cumulative XP so splitting small awards cannot multiply the share.
+  const rate = FREE_XP_SHARE * (complete || mentor ? 2 : 1) / boost;
+  r.free = (Math.round(r.free * 10) + Math.floor(after * 10 * rate) - Math.floor(before * 10 * rate)) / 10;
 }
 
 /** May a yard sell her this hull (researched, owned, or no research needed)? */

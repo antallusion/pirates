@@ -3,6 +3,7 @@
 // «Follow», «Share» (in a group) and «Set aside»; the day's orders and the common cause beside them; the saga, the
 // captain's log and the tattoos as chips of the second row.
 
+import { WEEK_MS, PAGES } from '../../../shared/src/data/dutchman.ts';
 import type { DutchmanView } from '../../../shared/src/protocol.ts';
 import { placeName } from './maps.ts';
 import { OMENS } from '../../../shared/src/data/omens.ts';
@@ -248,7 +249,7 @@ export class Journal {
     root.innerHTML = logFrame('quests', state, chips, '', `<div class="journal">
         <div class="jr-side">
           ${this.campaignTop(state)}<div class="jr-list">${quests.length || contracts.length ? this.groups(quests, contracts, tracked, state) : `<p class="muted">${esc(L('none'))}</p>`}${((d) => (d ? `<section class="jr-grp jr-grp-daily"><h4 class="jr-grp-h">${icon('tab_letters', '', 'ico-sm')}<b>${esc(L('gDaily'))}</b></h4>${d}</section>` : ''))(dailyLog(self?.daily))}</div>
-          <div class="jr-day">${weeklyLog(state.renown?.weekly)}${commonLog(self?.common)}${invasionLog(self?.invasion, false)}${worldGoalsLog(state)}${tasksLog(state, false)}${omenLog(state.omen)}${dutchmanLog(state.dutchman)}${wondersLog(state.wonders)}${nemesisLog(state.wanted?.nemeses, state.wanted?.heads ?? 0)}${hunterLog(state.wanted)}${brethrenLog(state.raid)}${fishingLog(self?.fishing)}${beastLog(self?.beasts)}${lettersLog(self?.seaLetters ?? [])}</div>
+          <div class="jr-day">${weeklyLog(state.renown?.weekly)}${commonLog(self?.common)}${invasionLog(self?.invasion, false)}${worldGoalsLog(state)}${tasksLog(state, false)}${omenLog(state.omen)}${dutchmanLog(state.dutchman, self?.name)}${wondersLog(state.wonders)}${nemesisLog(state.wanted?.nemeses, state.wanted?.heads ?? 0)}${hunterLog(state.wanted)}${brethrenLog(state.raid)}${fishingLog(self?.fishing)}${beastLog(self?.beasts)}${lettersLog(self?.seaLetters ?? [])}</div>
           ${self?.questsDone.length ? `<details class="jr-done"><summary>${esc(L('done', { n: self.questsDone.length }))}</summary><ol>${(self.questsRecent ?? []).map((n) => `<li>${esc(serverText(n))}</li>`).join('')}</ol></details>` : ''}
         </div>
         <div class="jr-detail">${q ? this.detail(q, q.id === tracked, inGroup, state) : ct ? this.contractDetail(ct, state) : ''}</div>
@@ -464,14 +465,44 @@ export class Journal {
 }
 
 /** The Flying Dutchman's week (docs/12 P10 #10): the pages taken, where the others were seen, his island. */
-function dutchmanLog(v: DutchmanView | null): string {
+function dutchmanLog(v: DutchmanView | null, captain?: string): string {
   if (!v) return '';
   const taken = v.pages.filter((p) => p.taken).length;
+  const ru = lang() === 'ru';
+  const available = v.pages.length - taken;
+  const future = Math.max(0, PAGES - v.pages.length);
+  const reset = new Date((v.week + 1) * WEEK_MS).toLocaleString(ru ? 'ru-RU' : 'en-GB',
+    { weekday: 'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+  const counts = ru ? `Найдено ${taken} · можно найти ${available} · появится позже ${future}`
+    : `Found ${taken} · available ${available} · coming later ${future}`;
+  let archive: string[] = [];
+  let stored = false;
+  if (captain) {
+    const key = 'gt.journal2.' + captain;
+    try {
+      const raw = localStorage.getItem(key);
+      const past = JSON.parse(raw || '[]');
+      if (Array.isArray(past)) archive = past.filter(t => typeof t === 'string').slice(-120);
+      const found = v.pages.flatMap(p => p.taken && p.text ? [p.text] : []);
+      if (found.some(t => !archive.includes(t))) {
+        const updated = Array.from(new Set([...archive, ...found])).slice(-120);
+        localStorage.setItem(key, JSON.stringify(updated));
+        archive = updated;
+      }
+      stored = true;
+    } catch { /* Storage disabled or full. Keep the current week's text visible. */ }
+  }
+  const notice = ru ? `Сброс недели · ${reset} по времени устройства. Обрывки текущей недели исчезнут. ` +
+    (stored ? 'Прочитанные тексты останутся в архиве на этом устройстве.' : 'Сохранение архива недоступно.')
+    : `Weekly reset · ${reset} local time. This week’s fragments will disappear. ` +
+    (stored ? 'Read pages stay in the archive on this device.' : 'Archive storage unavailable.');
+  const summary = `<p class="jr-fish">${esc(counts)}</p><p class="jr-fish muted">${esc(notice)}</p>`;
+  const history = archive.length ? `<details><summary>${ru ? 'Архив журнала' : 'Journal archive'} · ${archive.length}</summary>${archive.map(t => `<p class="jr-letter">${esc(serverText(t))}</p>`).join('')}</details>` : '';
   const lines = v.pages.map((p) => p.taken ? `<p class="jr-letter">${esc(serverText(p.text ?? ''))}</p>` : `<p class="jr-fish muted">${esc(L('dSeen', { island: placeName(p.island) }))}</p>`).join('');
   const next = v.nextIn !== null ? `<p class="jr-fish muted">${esc(L('dNext', { h: Math.max(1, Math.ceil(v.nextIn / 3600)) }))}</p>` : '';
   const battle = v.battle ? `<p class="jr-fish dutch-go">${esc(L('dBattle', { island: placeName(v.battle.island) }))}</p>` : '';
   const won = v.winner ? `<p class="jr-fish">${esc(L('dWon', { name: v.winner }))}</p>` : '';
-  return `<div class="jr-fishing jr-dutchman"><div class="giver-h">${esc(L('dTitle', { n: taken }))}</div>${lines}${next}${battle}${won}</div>`;
+  return `<div class="jr-fishing jr-dutchman"><div class="giver-h">${esc(L('dTitle', { n: taken }))}</div>${summary}${lines}${next}${battle}${v.battle ? '<p class="jr-fish">'+(ru ? 'Потопите Голландца в морском бою или после победы на абордаже выберите «Потопить». Первая победа недели на сервере даёт носовую фигуру и титул. Вернитесь за эхом — за победу над ним дают 3 000 серебра.' : 'Sink him at sea or choose Sink after winning a boarding. The first victory on the server each week earns the figurehead and title. Return and defeat his echo for 3,000 silver.')+'</p>' : ''}${won}${history}</div>`;
 }
 
 /** The omen of the day (docs/12 P10 #9). */

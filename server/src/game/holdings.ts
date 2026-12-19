@@ -70,6 +70,7 @@ export interface Building {
 }
 
 export interface Holding {
+  accounting?:{made?:Partial<Record<GoodId,number>>;lost?:Partial<Record<GoodId,number>>};
   island: number;
   owner: Owner;
   since: number;
@@ -81,6 +82,7 @@ export interface Holding {
   buildings: Building[];
   lastUpkeep: number;
   lastWork: number;
+  herbalistHours?: number; // completed worker-hours towards the next medicine
   toll: { day: number; paid: number };
   warned: boolean;
   window: number; // UTC hour the daily two-hour vulnerability window opens (sieges)
@@ -850,6 +852,7 @@ function produce(game: Game, h: Holding, isl: Island, hours: number): void {
     const room = Math.floor((storeCapacity(h) - cargoVolume(h.store)) / GOODS[g].volume);
     const k = Math.max(0, Math.min(room, Math.floor(n)));
     if (k > 0) h.store[g] = (h.store[g] ?? 0) + k;
+  if(k>0){const totals=((h.accounting??={}).made??={});totals[g]=(totals[g]??0)+k;}
   };
   const convert = (from: Partial<Record<GoodId, number>>, to: GoodId, out: number, batches: number) => {
     let n = batches;
@@ -951,10 +954,19 @@ export function shoreWitness(game: Game, x: number, y: number): boolean {
 
 // ------------------------------------------------------------------------------------------ views
 
+export function medicineProgress(game:Game,h:Holding){
+  const workers=h.residents?.filter(r=>r.prof==='herbalist').length||0;
+  const work=h.herbalistHours??0;
+  const space=storeCapacity(h)-cargoVolume(h.store);
+  return {workers,work,full:space<GOODS.medicine.volume,
+    left:workers?Math.max(0,Math.ceil((h.lastWork+Math.ceil((12-work)/workers)*HOUR-game.wallNow())/1000)):null};
+}
+
 export function holdingView(game: Game, h: Holding, accountId: number): HoldingView {
   const isl = island(game, h.island)!;
   return {
     island: h.island, name: isl.name, region: isl.region, x: Math.round(isl.x), y: Math.round(isl.y), size: islandSize(isl.radius), slots: slotsOf(isl, h),
+    ...(mayUse(game,h,accountId)?{accounting:h.accounting,medicine:medicineProgress(game,h),usedVolume:cargoVolume(h.store)}:{}),
     owner: h.owner.name, mine: mayUse(game, h, accountId), until: h.until, autoRenew: h.autoRenew, treasury: h.treasury, store: h.store, storeCap: storeCapacity(h),
     buildings: h.buildings.map((b) => ({ id: b.id, condition: Math.round(b.condition * 100) / 100, unpaid: b.unpaid })),
     upkeep: h.buildings.reduce((a, b) => a + BUILDINGS[b.id].upkeep, 0),

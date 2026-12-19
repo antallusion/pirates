@@ -10,7 +10,7 @@ import { REACH_BONUS, gunRange, AIM_CHARGE, BOARD_SNARE, BOARD_SNARE_SEC, DASH_C
 import { ALPHA_OFF_LADDER, ALPHA_OVER, IRON_RAIN_PIERCE, alphaShare, seaCrewPace, seaCritPace, seaGrapePace, seaHullPace, seaReloadBy } from '../../../shared/src/data/seabalance.ts';
 import { forgiveStray } from './stray.ts';
 import { onboardingVolley, PRACTICE_HULL, PUPIL_HULL } from './onboarding.ts';
-import { softDealt, softenFoe } from './firstfights.ts';
+import { softDealt, softenFoe, ordinaryHull } from './firstfights.ts';
 import { AMMO, ARMOR_PIERCE, CHASER_CONE, CHASER_GUN, CHASER_RELOAD, GUNS } from '../../../shared/src/data/ships.ts';
 import type { ChaserEnd, GunId } from '../../../shared/src/data/ships.ts';
 import type { AmmoId } from '../../../shared/src/data/ships.ts';
@@ -613,10 +613,12 @@ function resolveHit(game: Game, p: Projectile, target: ShipEntity, hx: number, h
   }
   // A ship in the moment of her dash: half the balls fly wide.
   if (target.hasFlag('evasive') && game.rng.chance(DASH_EVADE_CHANCE)) {
+    if(shooter?.isPlayer)shooter.noteFail('Цель уклонилась',game.wallNow());
     game.emit({ k: 'hit', x: Math.round(hx), y: Math.round(hy), ship: target.id, dmg: 0, ammo: p.ammo, evaded: true }, hx, hy);
     return;
   }
   const blocked = damageBlocked(game, shooter, target);
+  if(blocked&&shooter?.isPlayer)shooter.noteFail(blocked===PEACE_SAY?'Мирная цель':blocked,game.wallNow());
   if (blocked) {
     // (a stray ball on a peaceful ship beside her fight is no order of hers to refuse: forum 34)
     if (shooter?.isPlayer && blocked.length > 12 && blocked !== PEACE_SAY) game.toastShip(shooter, blocked, 'bad');
@@ -672,7 +674,8 @@ function resolveHit(game: Game, p: Projectile, target: ShipEntity, hx: number, h
   const pace = seaPace(target); // the quick sea fight (docs/23 item 36)
   // The sea's own ships fire on a ship of the table as a captain of their ⚓ would (docs/25 item 7: ship.ts seaScale).
   const npcGuns = table && shooter?.seaScale ? shooter.seaScale.guns : 1;
-  const hullPace = seaPace(target, true, shooter);
+  let hullPace = seaPace(target, true, shooter);
+  if (shooter && shooter.isPlayer !== target.isPlayer) hullPace *= ordinaryHull(game, shooter, target);
   // A guard hired at sea (seahire.ts) does half to an elite (a ship built for a company): she eases her captain's fight
   // with it, she does not win it for her (owner, 2026-10-25: «заметно легче, но не прогулка»).
   const hiredVsElite = shooter?.hiredBy !== undefined && target.elite ? HIRED_VS_ELITE : 1;
@@ -1010,7 +1013,7 @@ export function applyDamage(game: Game, target: ShipEntity, d: DamagePacket, sou
     // (alongside, the gun crews and the bump of the run-in sank her in five seconds, before «На абордаж»).
     if (target.npcRole && game.npcs.get(target.id)?.practice === source?.id && source) hull = Math.min(hull, Math.max(0, target.hull - PRACTICE_HULL * target.stats.hullMax));
     // …and the raider never sends her pupil down (QA 2026-10-09: a newcomer who stopped to read at «Атакуйте» was sunk by
-    // the lesson's raider and towed home before she had fired a gun): her round shot leaves the pupil a quarter.
+    // the lesson's raider and towed home before she had fired a gun): her round shot leaves the pupil three quarters.
     if (source?.npcRole && game.npcs.get(source.id)?.practice === target.id) hull = Math.min(hull, Math.max(0, target.hull - PUPIL_HULL * target.stats.hullMax));
     if (target.zoneBoss) zbCredit(game, target, source, Math.min(Math.max(0, target.hull), hull)); // each captain's part of her (docs/21)
     else if (target.abyssSpawn) blightCredit(game, target, source, Math.min(Math.max(0, target.hull), hull)); // docs/40: the Blight's Heart
@@ -1033,11 +1036,13 @@ export function applyDamage(game: Game, target: ShipEntity, d: DamagePacket, sou
     fell = killMen(game, target, Math.min(killed, target.crew), source, cap);
     if (source && source !== target && fell > 0) noteDealt(game, target, source, 0, fell);
   }
+  const beforeSpirits=target.morale;
   if (d.morale) target.morale -= d.morale * moraleLossMul(target);
   // Terror: crews under 30% break twice as fast.
   if (source && source.hasFlag('terror') && target.crew < target.stats.crewMax * 0.3) target.morale -= (d.morale ?? 0) + 0.8;
   target.morale = clamp(target.morale, 0, 100);
-  if (target.hasFlag('rule_of_the_lash')) target.morale = Math.max(50, target.morale); // the lash holds them in a fight
+  if (target.hasFlag('rule_of_the_lash')) target.morale = Math.max(50, target.morale);
+  if(target.isPlayer)target.noteSpirits(beforeSpirits,source?'Бой':'Повреждения в море'); // the lash holds them in a fight
   if (target.cls.passive.id === 'dead_crew') target.morale = Math.max(target.morale, 60);
 
   if (target.hull <= 0) {

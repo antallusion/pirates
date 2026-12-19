@@ -267,7 +267,15 @@ export class PortScreen {
     const figures = `${events.length ? `<span class="w-fig bad" data-hint="${esc(W('port.event', { what: events.join(' · ') }))}" title="${esc(events.join(' · '))}">⚑</span>` : ''}${figure('coin', fmt(self.gold), W('port.purse'), 'gold')}${figure('tab_market', `${m3(vol)}/${holdMax.toFixed(0)}`, `${W('port.hold', { vol: m3(vol), max: holdMax.toFixed(0) })}: ${holdMixText(holdMix(self.cargo, state.ownStats))}`)}${figure('stat_crew', String(self.crew), W('port.crew', { n: self.crew }))}${berthCallFigure(state, view.portId)}`;
     const html = `${winHead(placeName(port.name), { crest: `faction_${port.faction}`, sub: `${faction.name} · ${REGIONS[port.region].name}`, figures })}
       <div class="w-frame">${railTabs(main, this.tab, 'ptab')}<div class="w-pane">${chipRow(second, this.tab, 'ptab')}${this.tab === 'quests' ? boardSwitches(view, state, this.qchip) : ''}
-      <div class="modal-body w-body port-body" data-page="${this.tab}">${this.body(view, state)}</div></div></div>`;
+      ${(view.towReceipts ?? []).map(row => {
+        const ru = lang() === 'ru';
+        const line = row.result === 'sold'
+          ? (ru ? `Верфь купила судно. Ваша доля серебра после расчёта с командой — ${row.silver}.` : `Sold at the yard. You received ${row.silver} silver after crew share.`)
+          : row.result === 'no_yard'
+            ? (ru ? 'Здесь нет верфи. Отведите судно в порт с верфью.' : 'No yard here. Tow the ship to a port with a shipyard.')
+            : (ru ? 'Судно дальше 3 км от порта. Подведите его ближе и снова войдите в порт.' : 'Over 3 km away. Bring the tow closer and dock again.');
+        return `<div data-tow="${row.result}" role="status" style="overflow-wrap:anywhere;flex:none;max-height:19vh;overflow-y:auto;padding:6px 10px;border-inline-start:3px solid #dcb46c;color:#f2dfb9;background:#241912"><b>${ru ? 'Буксировка' : 'Tow'} · ${esc(row.name)}</b> · ${esc(line)}</div>`;
+      }).join('')}<div class="modal-body w-body port-body" data-page="${this.tab}">${this.body(view, state)}</div></div></div>`;
     // The harbour pushes its view every second: an unchanged page is not redrawn (no flicker, no button pulled
     // from under a finger, no lost hover or selection).
     if (html === this.lastHtml && root.querySelector('.port-body')) return;
@@ -858,7 +866,7 @@ export class PortScreen {
         <label>${esc(L('build.plank'))}<select data-build="plank">${yard.woods.map((w) => `<option value="${w}" ${w === b.plank ? 'selected' : ''}>${esc(WOODS[w].name)}</option>`).join('')}</select></label>
         <p class="muted fg-wide">${esc(frame.description)} ${b.plank !== b.frame ? esc(plank.description) : ''}</p>
         ${(Object.keys(RARES) as RareSlot[]).map((slot, i, all) => `<label class="${all.length % 2 && i === all.length - 1 ? 'fg-wide' : ''}">${esc(slot === 'keel' ? L('rare.keel') : slot === 'belt' ? L('rare.belt') : slot === 'sails' ? L('rare.sails') : slot === 'guns' ? L('rare.guns') : L('rare.paint'))}<select data-build="rare:${slot}"><option value="">${esc(L('build.standard'))}</option>${RARES[slot].map((r) => `<option value="${r.good}" ${b.rares[slot] === r.good ? 'selected' : ''} title="${esc(r.description)}">${esc(r.name)} (${r.units} ${esc(GOODS[r.good].name.toLowerCase())})</option>`).join('')}</select></label>`).join('')}
-        <label class="fg-wide">${esc(L('build.figurehead'))}<select data-build="figurehead"><option value="">${esc(L('build.none'))}</option>${figs.map((f) => `<option value="${f}" ${b.figurehead === f ? 'selected' : ''}>${esc(FIGUREHEADS[f].name)} — ${esc(FIGUREHEADS[f].description)}</option>`).join('')}</select></label>
+        <label class="fg-wide">${esc(L('build.figurehead'))}<select data-build="figurehead"><option value="">${esc(L('build.none'))}</option>${figs.map((f) => `<option value="${f}" ${b.figurehead === f ? 'selected' : ''}>${self.figureheads.includes(f) ? (lang() === 'ru' ? 'В запасе · ' : 'Owned · ') : ''}${esc(FIGUREHEADS[f].name)} — ${esc(FIGUREHEADS[f].description)}</option>`).join('')}</select></label>
         <label class="fg-wide">${esc(L('build.plan'))}<select data-build="planId"><option value="">${esc(L('build.planCommon'))}</option>${self.plans.filter((x) => x.classId === null || x.classId === b.classId).map((x) => `<option value="${x.id}" ${b.planId === x.id ? 'selected' : ''}>${esc(L(`quality.${x.quality}`))}: ${x.variants.map((v) => esc(VARIANTS[v].name)).join('; ')} ${esc(L('build.uses', { n: x.uses > 1000 ? '∞' : x.uses, word: x.uses > 1000 ? L('build.use5') : plural(x.uses, L('build.use1'), L('build.use2'), L('build.use5')) }))}</option>`).join('')}</select></label>
         ${yard.master ? `<label class="check fg-wide"><input type="checkbox" data-build="master" ${b.master ? 'checked' : ''}> ${esc(L('build.master'))}</label>` : ''}
       </div></div><div class="card">

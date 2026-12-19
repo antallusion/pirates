@@ -78,6 +78,7 @@ export class SeasonPass {
   /** The tier she had when the window last drew (a new one glows once). */
   private seenTier = -1;
   private scrollTo: number | null = null;
+  private paneY = new Map<PassPane, number>();
 
   constructor(d: PassDeps) {
     this.d = d;
@@ -159,6 +160,7 @@ export class SeasonPass {
     this.over = el;
     if (pane) this.pane = pane;
     this.sel = 0;
+    this.paneY.clear();
     this.scrollTo = null;
     this.d.send({ t: 'spass', action: 'view' });
     this.draw();
@@ -305,6 +307,11 @@ export class SeasonPass {
     this.seenTier = v.tier;
     const bar = v.need ? Math.round((v.into / v.need) * 100) : 100;
     const panes: PassPane[] = ['tier', 'ch', 'pass'];
+    // A server update rebuilds all panes. Hidden mobile panes have no scroll range.
+    for (const id of panes) {
+      const node = el.querySelector<HTMLElement>('.sp-p-' + id);
+      if (node?.clientHeight) this.paneY.set(id, node.scrollTop);
+    }
     el.innerHTML = `<div class="sp-box sp-on-${this.pane}">
       <header class="sp-head"><b class="sp-title">${esc(L('title'))}</b><span class="sp-sname">«${esc(T(s.name))}» · ${esc(L('season', { n: v.season }))}${s.draft ? ` <small class="muted">(${esc(L('draft'))})</small>` : ''}</span>
         <span class="sp-ends" data-spends>${esc(L('ends', { t: countdown(v.until - this.now()) }))}</span>
@@ -317,6 +324,10 @@ export class SeasonPass {
       <nav class="sp-tabs" role="tablist">${panes.map((p) => `<button type="button" role="tab" aria-selected="${p === this.pane}" class="${p === this.pane ? 'on' : ''}" data-sppane="${p}">${esc(L(`tab.${p}` as 'tab.tier'))}${p === 'pass' && !v.has ? ' ★' : ''}</button>`).join('')}</nav>
       <div class="sp-panes"><div class="sp-pane sp-p-tier">${this.tierPane(v)}</div><div class="sp-pane sp-p-ch">${this.chPane(v)}</div><div class="sp-pane sp-p-pass">${this.passPane(v)}</div></div></div>`;
     this.wire(el);
+    for (const id of panes) {
+      const node = el.querySelector<HTMLElement>('.sp-p-' + id);
+      if (node && this.paneY.has(id)) node.scrollTop = this.paneY.get(id)!;
+    }
     const tr = el.querySelector<HTMLElement>('[data-sptrack]')!;
     const goTo = this.scrollTo ?? (keep === undefined ? this.selTier(v) : null);
     this.scrollTo = null;

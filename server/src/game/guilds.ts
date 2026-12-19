@@ -110,6 +110,8 @@ export interface Guild {
   requests?: { account: number; name: string; level: number; note: string; t: number }[];
   /** The word of the day (docs/11 P6). */
   motd?: string;
+  meets?:{at:number;kind:'trade'|'explore'|'hunt'}[];
+  harbour?:{target:number;total:number;hands:Record<string,number>};
   /** docs/16 #34: the project on the guild's slipway at the admiral's island, and the ones finished. */
   yardProject?: import('./guildyard.ts').GuildYard | null;
   yardDone?: { kind: import('../../../shared/src/data/social.ts').GuildProject; at: number }[];
@@ -327,6 +329,19 @@ export function answerInvite(game: Game, s: PlayerSession, gid: number, accept: 
 }
 
 /** The guild's word of the day (vice-admirals and up): every member at sea hears it now, the rest on coming aboard. */
+export function planMeet(game:Game,s:PlayerSession,at:number,kind:'trade'|'explore'|'hunt'|'cancel'):string|null{
+  const g=game.guilds.of(game,s.accountId);
+  if(!g||!rankAtLeast(member(g,s.accountId),'vice'))return 'Только адмирал или вице-адмирал назначает сборы';
+  const now=game.wallNow();
+  if(!Number.isSafeInteger(at)||at<=now||at>now+90*86400000)return 'Выберите время на ближайшие 90 дней';
+  const meets=(g.meets||[]).filter(x=>x.at>now);
+  if(kind==='cancel')g.meets=meets.filter(x=>x.at!==at);
+  else{
+    if(!['trade','explore','hunt'].includes(kind)||meets.length>=12||meets.some(x=>Math.abs(at-x.at)<60000))return 'Проверьте вид сбора, время и лимит в 12 встреч';
+    g.meets=[...meets,{at,kind}].sort((a,b)=>a.at-b.at);
+  }
+  game.guilds.touch();return null;
+}
 export function setMotd(game: Game, s: PlayerSession, text: string): string | null {
   const g = game.guilds.of(game, s.accountId);
   if (!g || !rankAtLeast(member(g, s.accountId), 'vice')) return 'Vice-admirals and up give the guild its word';
@@ -1055,6 +1070,8 @@ export function guildView(game: Game, s: PlayerSession): { guild: GuildView | nu
       }),
       nodes,
       weekly: guildGoalView(game, g, s.accountId),
+      meets:(g.meets||[]).filter(x=>x.at>game.wallNow()),
+      harbour:{target:g.harbour?.target??Math.min(60,Math.max(3,3*g.members.length)),total:g.harbour?.total||0,mine:g.harbour?.hands[s.accountId]||0},
       islands: Object.values(game.holdings.map(game)).filter((h) => h.owner.kind === 'guild' && h.owner.id === g.id).map((h) => ({ island: h.island, name: game.world.islands[h.island].name, base: h.base ?? 0 })),
       log: g.log.slice(-40).reverse(),
       recruit: g.recruit ?? null,

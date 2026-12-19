@@ -24,8 +24,8 @@ export const CHAPTER: ChapterSrc = {
     {
       t: ['The Harbour’s Shops', 'Портовые лавки'],
       b: [
-        'Oren Galt meets you on the quay of {hub} with a list in his hand. “A ship sails on her stores, not on her flag. Provisions, canvas, guns or hands, and a cargo to sell: the shops of the quay will teach you more than I can.”',
-        'Орен Галт встречает вас на причале порта {hub} со списком в руке. «Корабль ходит на припасах, а не на флаге. Провизия, парусина, пушки или люди и товар на продажу — лавки на набережной научат вас большему, чем я».',
+        'Oren Galt meets you on the quay with a list in his hand. “A ship sails on her stores, not on her flag. Provisions, canvas, guns or hands, and a cargo to sell: the shops of the quay will teach you more than I can.”',
+        'Орен Галт встречает вас на причале со списком в руке. «Корабль ходит на припасах, а не на флаге. Провизия, парусина, пушки или люди и товар на продажу — лавки на набережной научат вас большему, чем я».',
       ],
       d: ['Galt ticks off the last line. “Now you are a ship, not a boat with a name.”', 'Галт вычёркивает последнюю строку. «Теперь вы корабль, а не лодка с именем»'],
       s: ['buy:provisions', 'buy:sailcloth', 'buy:arms', 'buy:trade'],

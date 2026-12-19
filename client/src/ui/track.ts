@@ -146,6 +146,6 @@ export function objective(state: ObjState, x: number, y: number): Objective | nu
   }
   if (best) return { kind: 'sight', title: '', text: '', ...at(best.x, best.y) };
   const order = self.daily?.orders.find((o) => !o.done);
-  if (order) return { kind: 'daily', title: order.kind, text: `${order.progress}/${order.need}` };
+  if (order) return { kind: 'daily', key: 'd:' + order.kind, title: order.kind, text: `${order.progress}/${order.need}` };
   return self.dockedAt ? null : { kind: 'sail', title: '', text: '' };
 }

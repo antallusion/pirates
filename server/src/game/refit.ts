@@ -47,8 +47,11 @@ export const ADM_REFIT_WORDS = 'Your waters teach you nothing more on a level-1 
 
 export function refitCostFor(p: Profile, to: number): RefitCost | null {
   const c = refitCost(to);
-  if (!c || to !== 2 || p.admRefit) return c;
-  return { silver: 0, goods: [], sec: c.sec };
+  if (!c) return null;
+  // Only new orders use the shorter schedule. The absolute end of a pending order stays intact.
+  if (to === 2 && !p.admRefit) return {silver:0, goods:[], sec:30};
+  const minutes = [0,0,1,2,4,7,12,20,30,45,60];
+  return {...c, sec:minutes[to]*60};
 }
 
 /** The nearest harbour to this one whose market has n of a good (its name), or null — the refit card says where the

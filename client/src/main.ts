@@ -1,3 +1,4 @@
+import { cmpText as campaignPathText } from './lang/server.ts';
 // Client entry: login → captain selection → the ocean. Wires network, state, input, renderer and UI.
 
 import './compat.ts'; // first of all: the calls Safari 15 lacks (iOS 15 is the floor)
@@ -8,7 +9,7 @@ import { WayWindow, mountFallen, resRid } from './ui/waystation.ts'; // docs/35
 import { setWayFog, wayName } from './render/waystations.ts'; // docs/35
 import { fogFarLayer, underFog } from './render/fog.ts'; // the fog of war (owner, 2026-10-17)
 import { WAY_SIZE, wayInReach } from '../../shared/src/world/waystations.ts'; // docs/35
-import { BOARD_OFFER, DOCK_SLOW, REACH_DOCK, REACH_MOOR, REACH_OBJ, REACH_HINT, REACH_SHORE, gapTo, hullsGap, shoreGap } from '../../shared/src/data/reach.ts'; // owner, 2026-10-22
+import { BOARD_OFFER, DOCK_SLOW, REACH_DOCK, REACH_MOOR, REACH_OBJ, REACH_HINT, REACH_SHORE, landingPoint, gapTo, hullsGap, shoreGap } from '../../shared/src/data/reach.ts'; // owner, 2026-10-22
 import type { Hull } from '../../shared/src/data/reach.ts';
 import { dockGap } from '../../shared/src/world/dock.ts';
 import { onScreen, ownHull, viewHull } from './reachview.ts';
@@ -268,6 +269,22 @@ bootMark('main');
 watchViewport();
 const net = new Net();
 const state = new ClientState();
+
+function acceptStoryPath(id: string): boolean {
+  const ways = state.self?.campaign?.ways ?? [];
+  const selected = ways.find(w => w.id === id);
+  if (!selected || state.self?.campaign?.active) return false;
+  if (ways.length > 1) {
+    const title = (w: typeof selected) => campaignPathText(w.label || w.name);
+    const other = ways.filter(w => w.id !== id).map(title).join(', ');
+    const question = lang() === 'ru'
+      ? `Выбрать «${title(selected)}»? После завершения задания закроется другой путь — «${other}». Сам выбор не меняет репутацию.`
+      : `Choose “${title(selected)}”? Completing this quest closes the other path, “${other}”. Choosing a path does not change your reputation.`;
+    if (!window.confirm(question)) return false;
+  }
+  net.send({ t: 'quest', action: 'accept', id });
+  return true;
+}
 // The waystations under the fog of war are drawn nowhere (the sea, the minimap, the chart, their tooltip).
 setWayFog((x, y) => underFog(state.seen, x, y));
 const renderer = new Renderer($('world') as HTMLCanvasElement);
@@ -421,6 +438,7 @@ const autosailPill = new AutosailPill();
 const passagePill = new PassagePill(); // owner, 2026-10-28: «дальний переход» — the tiny timer by the chart
 passagePill.onHint = (msg) => hud.toast(msg, 'voyage');
 autosailPill.onStop = () => {
+  pendingLand = null;
   goalRun = null; // the pill's stop ends the run to a quest's place too
   resumeKey = resumeAfterEnd(resumeKey, 'own');
   net.send({ t: 'autosail', stop: true });
@@ -561,6 +579,52 @@ function markAt(px: number, py: number): 'ship' | 'roam' | null {
  *  the thing she selected by a click or a tap — a harbour, an island, a ship, her wreckage — and its buttons on the bar
  *  wherever it lies (actbar.ts `sel`). Cleared by a click on the open sea, or once she is in port. */
 let selPlace: { kind: 'port' | 'isle' | 'wreck' | 'ship'; id: string | number } | null = null;
+// Only board the boats after a fresh offer for this particular island.
+let pendingLand: { island: number; until: number; sent: number } | null = null;
+function offeredHere(id: number): boolean {
+  const is = state.islands.get(id), l = state.self?.landable, h = ownHull(state);
+  return !!is && !!h && !!l && !l.action && !l.blocked && !state.self?.landing &&
+    placeName(l.island) === placeName(is.name) && shoreGap(h, is, is.r, 100) <= 100;
+}
+function offerOnTap(key: string): boolean {
+  if (!key.startsWith('isle:') || state.self?.dockedAt || state.boardTac || state.boardFight || state.boarding || state.voyage || modal) return false;
+  const id = Number(key.slice(5));
+  if (state.self?.homeIsle === id || !offeredHere(id)) return false;
+  sendLand(id);
+  return true;
+}
+function landOn(id: number): void {
+  if (offeredHere(id)) return sendLand(id);
+  const is = state.islands.get(id), own = state.ownDisplay;
+  if (!is?.poly.length || !own || state.self?.landing) return;
+  selPlace = { kind: 'isle', id };
+  const b = landingPoint(is.poly, own.x, own.y);
+  const dx = own.x - b.x, dy = own.y - b.y, d = Math.hypot(dx, dy);
+  const sent = performance.now();
+  if (d > 22) {
+    // Water just short of the polygon. The claim point is too far offshore.
+    sailToSpot({ x: b.x + 14 * dx / d, y: b.y + 14 * dy / d }, 9, true);
+  }
+  pendingLand = { island: id, sent, until: sent + (d > 22 ? 240_000 : 1800) };
+}
+function pendingLandFrame(): void {
+  const p = pendingLand;
+  if (!p) return;
+  if (!inGame || state.self?.dockedAt || state.self?.landing || state.boardTac || state.boardFight || state.boarding || state.voyage) {
+    pendingLand = null;
+    return;
+  }
+  if (offeredHere(p.island)) {
+    pendingLand = null;
+    sendLand(p.island);
+    return;
+  }
+  const now = performance.now();
+  if (now > p.until || (!state.autosail && now > p.sent + 3000)) {
+    pendingLand = null;
+    hud.toast(lang() === 'ru' ? 'Здесь высадка недоступна. Выберите другой берег.' : 'Cannot land here. Try another beach.', 'info');
+  }
+}
 /** The harbour, the island or the wreckage under a point on screen (ships and stacks are markAt's). */
 function placeAtScreen(px: number, py: number): { kind: 'port' | 'isle' | 'wreck'; id: string | number } | null {
   const m = renderer.toWorld(px, py);
@@ -735,6 +799,7 @@ setInterval(() => {
 // (the row's own buttons, not its box: with every thing to do in sight it wraps upward, its rows of unequal length)
 const INFO_OBSTACLES = '#tc-actrow:not(.hidden) > .k-btn, #tc-fire, #tc-cast:not(.hidden), #tc-ammo, #tc-special, #tc-abil:not(.hidden), #tc-skill:not(.hidden), #tc-lock, #tc-stick, #tc-speed, #tc-deck, #tc-act:not(.hidden), #tc-offer:not(.hidden), #tc-sail, #hud-captain .cs, #toasts > .toast, #hud-chat > .chat-toggle, #tc-menu, #tc-news, #tc-isle, #tc-more, #hud-map, #advcard:not(.hidden), #encounter:not(.hidden), #surrender:not(.hidden)';
 setInterval(() => {
+  if (document.hidden) return;
   const el = document.getElementById('hud-bottom');
   if (!el) return;
   const b = document.body;
@@ -749,8 +814,9 @@ setInterval(() => {
   const obs: DOMRect[] = [];
   for (const o of document.querySelectorAll<HTMLElement>(INFO_OBSTACLES)) {
     const q = o.getBoundingClientRect();
+    if (q.width <= 1 || q.height <= 1) continue;
     const c = getComputedStyle(o);
-    if (q.width > 1 && q.height > 1 && c.visibility !== 'hidden' && c.display !== 'none' && Number(c.opacity) > 0.05) obs.push(q);
+    if (c.visibility !== 'hidden' && c.display !== 'none' && Number(c.opacity) > 0.05) obs.push(q);
   }
   const free = (x: number, y: number) => x >= 4 && x + r.width <= W - 4 && y >= H * 0.45 && y + r.height <= H - 2 && obs.every((q) => q.right <= x + 1 || q.left >= x + r.width - 1 || q.bottom <= y + 1 || q.top >= y + r.height - 1);
   let best: [number, number] | null = null;
@@ -1025,6 +1091,7 @@ let voyageSaid = false;
  *  nothing and the helm stick lets go — the old sail step is never sent again, and she sails on only when she sets sail
  *  or gives a course herself; the runs the page was keeping (home, a claim, a goal, a dock) let go too. */
 function allStopHere(): void {
+  pendingLand = null;
   allStopAt = performance.now();
   state.input.sail = 0;
   state.input.rudder = 0;
@@ -1086,6 +1153,7 @@ function seaTap(px: number, py: number): void {
   renderer.mouseX = px;
   renderer.mouseY = py;
   if (!inGame || !state.ownDisplay) return;
+  pendingLand = null;
   const before = { ship: targetId, roam: state.roamMark };
   hidePortRing(); // (forum 40: any tap puts the harbour's ring away — or opens it about the harbour tapped, below)
   const ship = shipAtScreen(px, py), roam = ship === null ? roamAtScreen(px, py) : null;
@@ -1113,6 +1181,7 @@ function seaTap(px: number, py: number): void {
   const plan = seaTapPlan({ mark: k, again, thing: !!t || renderer.goalHit(px, py), place: pl?.kind ?? null, modal: !!modal, blocked: !!blocked, ring: !!ringKey, ringAgain });
   selPlace = k === 'ship' && targetId !== null ? { kind: 'ship', id: targetId } : k ? null : pl; // (owner, 2026-10-26)
   if (plan === 'none' || plan === 'target') return;
+  if ((plan === 'ring' || plan === 'place') && !blocked && offerOnTap(ringKey)) return;
   if (plan === 'ring') return void (openThingRing(ringKey) || (t ? sailToTap(px, py) : undefined));
   if (plan === 'blocked') return void hud.toast(seaTapWhy(blocked!, lang() === 'ru'), 'info');
   if (plan === 'port') return void (openPortRing(String(pl!.id)) || startGoal(`p:${pl!.id}`)); // (forum 40: the ring; the run in if it has no room)
@@ -1134,13 +1203,14 @@ function seaTap(px: number, py: number): void {
   if (docked) net.send({ t: 'undock' });
 }
 /** The helmsman's course to a spot (and how near he should bring her), drawn with its ring. */
-function sailToSpot(p: { x: number; y: number }, near?: number): void {
+function sailToSpot(p: { x: number; y: number }, near?: number, shore = false): void {
+  pendingLand = null;
   touch.course = null; // the helm stick lets go, or it would take the wheel straight back
   goalRun = null; // another course: the run to a quest's place lets go
   resumeKey = resumeAfterEnd(resumeKey, 'own');
   const wp = { x: Math.round(p.x), y: Math.round(p.y) };
   setMark(wp);
-  net.send({ ...autosailRequest(state, wp), ...(near !== undefined ? { near: Math.round(near) } : {}) });
+  net.send({ ...autosailRequest(state, wp), ...(near !== undefined ? { near: Math.round(near) } : {}), ...(shore ? { shore: true } : {}) });
 }
 /** A tap on a thing on the sea: its own order (the server sails her there and gives it within reach), or the
  *  helmsman's course to what she takes by passing. True when the tap was about a thing. */
@@ -1191,6 +1261,7 @@ let goalQuiet = false;
 function startGoal(key: string, quiet = false): void {
   const now = performance.now();
   if (goalTap.key === key && now - goalTap.at < 800) return;
+  pendingLand = null;
   goalTap = { key, at: now };
   touch.course = null;
   claimRun = null;
@@ -1279,7 +1350,8 @@ function stepGoal(): void {
       break;
     }
     case 'land':
-      sendLand();
+      if (l?.action || rt?.view.island === undefined) sendLand();
+      else if (offeredHere(rt.view.island)) sendLand(rt.view.island);
       break;
     case 'arrived':
       hud.toast(r.hint ? sv(r.hint) : U2('goal.arrived', { name: rt ? routeLabel(rt.view) : '' }), 'good');
@@ -1318,7 +1390,7 @@ departHooks.told = (msg) => hud.toast(msg, 'gold');
 let whisperPrefill = '';
 // A groupmate's frame on the HUD: their card.
 hud.onPartyTap = (name) => net.send({ t: 'inspect', name });
-hud.onSignal = (kind) => net.send({ t: 'signal', kind }); // docs/16 #35
+hud.onSignal = (kind, intent) => net.send({ t: 'signal', kind, ...(intent ? {intent} : {}) }); // docs/16 #35
 // docs/16 #32; route (owner 2026-10-15): a tap on the sea's goal — the nearest place it is done (the Choir's ships
 // for «Потопить корабли Хора»); with none open, the journal.
 hud.onWorldGoal = () => {
@@ -1399,7 +1471,7 @@ const seaHud = new SeaHud($('touch'), {
     view: () => goalSheetView(state.self ? { ...state.self, nearIsle: isleNear() } : state.self),
     portName: (id) => placeName(state.ports.find((p) => p.id === id)?.name ?? id),
     go: (key) => startGoal(key),
-    take: (id) => net.send({ t: 'quest', action: 'accept', id }), // docs/36: the campaign's quest, taken anywhere
+    take: acceptStoryPath, // docs/36: the campaign's quest, taken anywhere
     here: (id) => net.send({ t: 'quest', action: 'here', id }), // owner, 2026-10-23: «Расспросить» and the rest, in port
     tab: (tab) => journal.onPortTab(tab),
     isle: () => openBase(), // mid-game QA 2026-10-23: «Заложите постройки» at her island — «Строить», not «Плыть»
@@ -1947,15 +2019,47 @@ const LFL = dict(FLAGS_EN, FLAGS_RU); // docs/24 C1, D1
 
 /** docs/18 #28: the land key on an island two levels or more above her ship asks first (once an island). */
 let landOk = '';
-function sendLand(): void {
+let landingPrompt = false;
+function sendLand(id?: number): void {
   const l = state.self?.landable;
-  if (l?.danger && l.lv && landOk !== l.island) {
+  if (landingPrompt || state.self?.landing || (id !== undefined && !offeredHere(id))) return;
+  if (l && !l.action && !l.blocked && (id !== undefined || l.lv)) {
+    pendingLand = null;
+    const ru = lang() === 'ru', island = placeName(l.island);
     const mine = state.self ? shipLevelOf(state.self.loadout) : 1;
-    void ask(L18(l.danger === 'deadly' ? 'land.deadly' : 'land.warn', { island: placeName(sv(l.island)), lv: l.lv, mine, n: l.lv - mine }), L18('land.go')).then((ok) => {
+    const warn = l.danger && l.lv && landOk !== l.island
+      ? L18(l.danger === 'deadly' ? 'land.deadly' : 'land.warn', { island, lv: l.lv, mine, n: l.lv - mine })
+      : (ru ? `Высадить команду на острове «${island}»?` : `Send a landing party to ${island}?`);
+    landingPrompt = true;
+    state.input.sail = 0;
+    touch.course = null;
+    net.send({ t: 'halt' });
+    void ask(warn, l.danger ? L18('land.go') : (ru ? 'Высадиться' : 'Land'), ru ? 'Остаться' : 'Stay aboard').then((ok) => {
+      landingPrompt = false;
       if (!ok) return;
-      landOk = l.island;
+      const now = state.self?.landable;
+      if (!inGame || state.self?.dockedAt || state.self?.landing || !now || now.blocked || now.action ||
+          now.island !== l.island || now.feature !== l.feature || now.danger !== l.danger ||
+          (id !== undefined && !offeredHere(id))) {
+        hud.toast(ru ? 'Место высадки изменилось. Выберите берег снова.' : 'The landing site changed. Select the beach again.', 'info');
+        return;
+      }
+      if (l.danger) landOk = l.island;
       net.send({ t: 'land' });
     });
+    // A touch lifts on the canvas. Its compatibility click can otherwise strike
+    // the newly opened sheet, rejecting or accepting it with the same finger.
+    const panel = document.getElementById('confirm');
+    if (panel) {
+      const guard = new AbortController();
+      const stop = () => guard.abort();
+      panel.addEventListener('pointerdown', stop, { capture: true, once: true, signal: guard.signal });
+      panel.addEventListener('click', e => {
+        if (e.detail > 0) { e.preventDefault(); e.stopImmediatePropagation(); }
+        stop();
+      }, { capture: true, once: true, signal: guard.signal });
+      setTimeout(stop, 500);
+    }
     return;
   }
   net.send({ t: 'land' });
@@ -1977,8 +2081,10 @@ onboarding.onLesson = (id) => {
     net.send({ t: 'onboarding', action: 'lesson_do' });
   }
 };
-onboarding.onGoal = (key) => { if (!goalCardOpen(key)) startGoal(key); };
-hud.onNowTap = (key) => { if (!goalCardOpen(key)) startGoal(key); }; // «Сейчас:» — its goal's card (forum 2026-11-07) // route: a captain's goal — its card, its «Плыть» the nearest place
+onboarding.onGoal = (key) => startGoal(key);
+hud.onNowTap = (key) => {
+  if (/^(q|g|c|d):/.test(key) || !goalCardOpen(key)) startGoal(key);
+};
 // Options: applied now and on every change (docs/07 §11).
 let lastZoomKey = '';
 let lastGfxKey = '';
@@ -2759,7 +2865,7 @@ function onMessage(m: ServerMsg): void {
         busy: () => !!state.boardTac,
         toast: (text) => hud.toast(text, 'gold'),
         card: (title, text) => hud.banner(title, text),
-        choose: (id) => net.send({ t: 'quest', action: 'accept', id }),
+        choose: acceptStoryPath,
       });
       break;
     case 'quest_done': {
@@ -3097,6 +3203,9 @@ function onMessage(m: ServerMsg): void {
       }, { friend: state.friends.some((f) => f.name === m.view.name), canInvite });
       break;
     }
+    case 'dutchman':
+      if (modal === 'journal') refreshModal();
+      break;
     case 'party':
     case 'friends':
     case 'who':
@@ -3330,7 +3439,16 @@ function closeModal(): void {
 
 /** Where every scrolled box of a window stands, so a refresh from the server does not throw the reader back
  * to the top (the same window and tab only: a new tab starts at its top). */
-function scrollMarks(root: HTMLElement): { view: string; at: Map<string, [number, number]> } {
+function foldMarks(root: HTMLElement) {
+  const counts = new Map<string, number>();
+  return [...root.querySelectorAll<HTMLDetailsElement>('details')].map(e => {
+    const key = e.id || e.querySelector('summary')?.textContent?.trim() || '';
+    const n = counts.get(key) || 0;
+    counts.set(key, n + 1);
+    return [key + '/' + n, e] as const;
+  });
+}
+function scrollMarks(root: HTMLElement) {
   // The phase 6 windows mark their place on a rail tab or a chip (data-ptab, -jtab, -ctab, -cchip…), not `.tab.active`:
   // with only that, every place of a window shared one key and a new place opened at the last one's scroll.
   const tabs = [...root.querySelectorAll<HTMLElement>('.tab.active, .w-tab.on, .w-chip.on')].map((e) => Object.entries(e.dataset).find(([k]) => k !== 'hint')?.join('=') ?? '').join(',');
@@ -3339,7 +3457,7 @@ function scrollMarks(root: HTMLElement): { view: string; at: Map<string, [number
   root.querySelectorAll<HTMLElement>('*').forEach((el) => {
     if (el.scrollTop || el.scrollLeft) at.set(pathOf(root, el), [el.scrollTop, el.scrollLeft]);
   });
-  return { view, at };
+  return { view, at, top:root.scrollTop, left:root.scrollLeft, folds:new Map(foldMarks(root).map(([key,e]) => [key,e.open] as const)) };
 }
 function pathOf(root: HTMLElement, el: HTMLElement): string {
   const parts: string[] = [];
@@ -3349,8 +3467,14 @@ function pathOf(root: HTMLElement, el: HTMLElement): string {
   }
   return parts.reverse().join('/');
 }
-function restoreScroll(root: HTMLElement, marks: { view: string; at: Map<string, [number, number]> }): void {
-  if (!marks.at.size || scrollMarks(root).view !== marks.view) return;
+function restoreScroll(root: HTMLElement, marks: ReturnType<typeof scrollMarks>): void {
+  if (!marks.at.size && !marks.folds.size && !marks.top && !marks.left) return;
+  if (scrollMarks(root).view !== marks.view) return;
+  // Inline coin and XP icons change line heights. Settle them before the browser clamps scrollTop.
+  decorateSums(root);
+  for (const [key, e] of foldMarks(root)) if (marks.folds.has(key)) e.open = marks.folds.get(key)!;
+  root.scrollTop = marks.top;
+  root.scrollLeft = marks.left;
   for (const [path, [top, left]] of marks.at) {
     const el = [...root.querySelectorAll<HTMLElement>('*')].find((e) => pathOf(root, e) === path);
     if (el) {
@@ -3385,9 +3509,18 @@ function drawModal(): void {
   lastSelfKey = modal === 'company' || modal === 'base' || modal === 'gear' || modal === 'hero' || modal === 'throne' || modal === 'research' ? selfKeyFor(modal) : '';
   const root = $('modal-panel');
   const marks = root.dataset.modal === (modal ?? '') ? scrollMarks(root) : null;
+  const input = modal === 'ship' && root.dataset.modal === 'ship'
+    ? root.querySelector<HTMLInputElement>('[data-cmp-name]') : null;
+  // A self packet must not detach the active editor (caret, IME and touch keyboard).
+  if (input && input === document.activeElement && state.companion) return;
+  const draft = input && input.value !== input.defaultValue ? input.value : null;
   // Screens dress by name in the stylesheet (header art, backgrounds).
   root.dataset.modal = modal ?? '';
   renderModal(root);
+  if (input && draft !== null) {
+    const fresh = root.querySelector<HTMLInputElement>('[data-cmp-name]');
+    if (fresh && fresh.defaultValue === input.defaultValue) fresh.value = draft;
+  }
   if (marks) restoreScroll(root, marks);
 }
 
@@ -4067,6 +4200,14 @@ canvas.addEventListener('mousedown', (e) => {
     if (pl.kind === 'port' && pl.id !== state.self?.dockedAt) return void openPortRing(String(pl.id)); // (forum 40: the harbour's ring)
   } else if (!mk) selPlace = null;
   // forum 45: a thing or an island clicked — its ring; clicked again while it is up, its own order (or the course there)
+  pendingLand = null;
+  if (ringKey.startsWith('isle:') && offeredHere(Number(ringKey.slice(5))) && state.self?.homeIsle !== Number(ringKey.slice(5)) && pl?.kind === 'isle' && fingerPlace(pl, wc)) {
+    const x = e.clientX, y = e.clientY;
+    addEventListener('mouseup', up => {
+      if (up.button === 0 && up.target === canvas && Math.hypot(up.clientX - x, up.clientY - y) < 9) offerOnTap(ringKey);
+    }, { once: true });
+    return;
+  }
   if (ringKey && !ringAgain && openThingRing(ringKey)) return;
   if (ringKey && ringAgain && pl?.kind === 'isle') {
     const sw = selWhere();
@@ -4636,7 +4777,9 @@ function gatherActs(): { acts: Act[]; info: string[] } {
   // The First Watch's last step (docs/23 item 79): «В порт» far from any harbour sails her to the nearest.
   homeport = null;
   if (!port && !state.pursuit && state.onboarding?.stage === 'port') {
-    homeport = state.ports.reduce<(typeof state.ports)[number] | null>((b, p) => (!b || dist(p.x, p.y, own.x, own.y) < dist(b.x, b.y, own.x, own.y) ? p : b), null);
+    // The pilot at the end of the First Watch brings you directly to port.
+    // Lead into the campaign's opening lane, with the nearest port as fallback.
+    homeport = state.ports.find(p => p.id === 'saltmarrow') ?? state.ports.reduce<(typeof state.ports)[number] | null>((b, p) => (!b || dist(p.x, p.y, own.x, own.y) < dist(b.x, b.y, own.x, own.y) ? p : b), null);
     if (homeport) facts.homeport = { name: sv(homeport.name) };
   }
   // Torn sails with no sailcloth (owner, 2026-10-20): «Корабль без парусов», the jury sail as it goes up; stranded,
@@ -5372,6 +5515,7 @@ initThingRing({
     else if (t.kind === 'find') workFind(Number(t.id));
     else if (t.kind === 'way') net.send({ t: 'way', action: 'moor', id: Number(t.id) });
     else if (t.kind === 'mark' && !state.markDone.has(Number(t.id))) workMark(Number(t.id));
+    else if (t.kind === 'isle') landOn(Number(t.id));
     else sailToSpot(t, t.near);
     if (docked) net.send({ t: 'undock' });
   },
@@ -6437,6 +6581,7 @@ function step(t: number): void {
     targetMenuFrame();
     portRingFrame(); // forum 40
     thingRingFrame(); // forum 45
+    pendingLandFrame();
     divePanel.render(state.dive);
     boardFight.render(state.boardFight);
     tactical.render(state.boardTac);

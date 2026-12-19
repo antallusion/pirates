@@ -783,7 +783,8 @@ export function advView(game: Game, s: PlayerSession): AdvView {
   for (const o of a.map.objs) {
     if (!seen.has(o.id)) continue;
     const g = o.guard ? a.guardById.get(o.guard) : undefined;
-    objs.push({ id: o.id, kind: o.kind, x: o.x, y: o.y, level: o.level, ready: !visitedNow(game, p, o), guarded: !!g && guardUp(game, g) });
+    const ready=!visitedNow(game,p,o), delay=ready?0:againIn(game,o);
+    objs.push({ id:o.id,kind:o.kind,x:o.x,y:o.y,level:o.level,ready,guarded:!!g&&guardUp(game,g),...(!ready?{availableAt:delay>0?game.wallNow()+1000*delay:0}:{}) });
   }
   const guards: GuardMark[] = [];
   for (const g of a.map.guards) {

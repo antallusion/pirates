@@ -104,7 +104,7 @@ export function companionCard(state: ClientState): string {
   return `<div class="card cmp-card"><h4 class="card-h">${icon('tattoo_white_fin', '', 'ico-md') || icon('role_harpooner', '', 'ico-md')}${esc(L('title'))}: ${esc(name)}</h4>
     <div class="cmp-lv"><span>${esc(c.next ? L('level', { n: c.level }) : L('max'))}</span>${c.next ? `${bar('xp', c.xp / c.next)}<span class="muted">${c.xp}/${c.next}</span>` : ''}</div>
     <p class="muted cmp-does">${esc(L('finds', { km, s: calfFindEvery(c.harness) }))}<br>${esc(L('strikes', { s: st.every }))}</p>
-    <div class="cmp-name"><input class="field" data-cmp-name maxlength="20" value="${esc(name)}" aria-label="${esc(L('rename'))}"><button class="btn btn-small" data-cmp="name">${esc(L('rename'))}</button></div>
+    <div class="cmp-name"><input class="field" data-cmp-name maxlength="20" autocomplete="off" enterkeyhint="done" value="${esc(name)}" aria-label="${esc(L('rename'))}"><button class="btn btn-small" data-cmp="name">${esc(L('rename'))}</button></div>
     <div class="giver-h">${esc(L('harness'))}</div>${harness}<p class="muted cmp-forge">${esc(L('forge'))}</p></div>`;
 }
 
@@ -194,9 +194,20 @@ export function bindCompanion(root: HTMLElement, send: (m: ClientMsg) => void): 
     if (ta && note.trim()) ta.value = '';
   });
   root.querySelectorAll<HTMLElement>('[data-petdeck]').forEach((b) => (b.onclick = () => send({ t: 'pet', action: 'deck', pet: (b.dataset.petdeck || null) as PetId | null })));
+  const name = root.querySelector<HTMLInputElement>('[data-cmp-name]');
+  if (name) name.onkeydown = (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault(); event.stopPropagation();
+    root.querySelector<HTMLButtonElement>('[data-cmp="name"]')?.click();
+  };
   root.querySelectorAll<HTMLElement>('[data-cmp]').forEach((b) => (b.onclick = () => {
     const action = b.dataset.cmp as 'name' | 'craft' | 'wear';
-    const arg = action === 'name' ? root.querySelector<HTMLInputElement>('[data-cmp-name]')?.value ?? '' : b.dataset.arg || null;
+    const arg = action === 'name' ? name?.value.trim() ?? '' : b.dataset.arg || null;
+    if (action === 'name' && name) {
+      if (!arg) { name.focus(); name.setCustomValidity(lang() === 'ru' ? 'Введите имя' : 'Enter a name'); name.reportValidity(); name.oninput = () => name.setCustomValidity(''); return; }
+      name.blur();
+      if (arg === name.defaultValue) { name.value = arg; return; }
+    }
     send({ t: 'companion', action, arg });
   }));
 }

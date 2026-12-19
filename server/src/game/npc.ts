@@ -51,6 +51,7 @@ import { pactNeutral } from './abyssfx.ts';
 import type { Path } from './nav.ts';
 import type { NpcRole, ShipEntity } from './ship.ts';
 import { holdGuard } from './advmap.ts';
+import { campaignActive } from './campaign.ts';
 import { fresh, onboardingProtected } from './onboarding.ts';
 import { invaderHostile } from './invasions.ts'; // docs/19 E16
 
@@ -1015,6 +1016,7 @@ export function engage(game: Game, ship: ShipEntity, brain: NpcBrain, target: Sh
   // (A captain running in on her for the grapples, pursuit.ts board_run: a boarder meets her alongside — circling her at
   // her chain shot's hundred metres, since the reaches were halved (owner, 2026-10-22), the two never came together.)
   const weakened = target.surrendered || target.sails < target.stats.sailHpMax * (captainSail(target) ? NPC_CHAIN_TO_CAPTAIN + 0.01 : 0.4) || target.crew < target.stats.crewMax * 0.5 || target.hull < target.stats.hullMax * 0.55;
+  ship.closingBoard=boardingNow&&brain.practice===undefined&&ship.softFor===undefined&&target.isPlayer&&d<=550?{target:target.id,until:game.now+1.5}:undefined;
   const { px, py, leadD, leadBearing } = engageHelm(game, ship, brain, target, d, wantsBoard ? (weakened || target.hasEffect('board_run') ? 'board' : 'rig') : 'guns', sk.lead);
   const rangeOf = (side: 'port' | 'starboard') => effectiveRange(ship, side, ship.ammoSel);
   // The sea's own hold their fire till they are within NPC_OPEN_FIRE of her, or the fight is joined.
@@ -1989,11 +1991,17 @@ export function abstractEncounters(game: Game): void {
 /** A newcomer in her first quarter of an hour is spared by this ship of the sea (npcHostileTo): a beast, or a pirate above
  *  her level, of the sea's own (not sent after her), that she has not fired on in the last two minutes. */
 export function noviceSpared(game: Game, npc: ShipEntity, other: ShipEntity): boolean {
-  if (!fresh(game.profileOf(other))) return false;
+  const pupil = game.profileOf(other);
+  if (!pupil) return false;
+  const opening = other.shipLevel <= 2 && pupil.level <= 4 && pupil.tutorial?.ladder && (pupil.tutorial.aboard ?? 900) < 900 &&
+    /^c01_0[1-5]$/.test(campaignActive(pupil)?.id ?? '');
+  if (!fresh(pupil) && !opening) return false;
   const brain = game.npcs.get(npc.id);
   if (brain && (brain.practice !== undefined || brain.huntFor !== undefined || brain.huntAccount !== null)) return false;
   if (npc.softFor === other.id || npc.ownerId !== null) return false;
   if ((npc.attackers.get(other.id) ?? -999) > game.now - 120) return false;
+  // Keep a second roaming pirate out of a newcomer's fight and leave room for repairs.
+  if (other.inCombat(game.now) || other.hull < 0.75 * other.stats.hullMax || campaignActive(pupil)) return true;
   return npc.npcRole === 'beast' || npc.combatLevel > other.combatLevel;
 }
 

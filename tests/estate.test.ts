@@ -155,6 +155,7 @@ test('residents: the rescued settle when their captain comes home, the tavern hi
     stepHoldings(game);
   }
   const alone = h.store.provisions ?? 0;
+  assert.ok((h.accounting?.made?.provisions??0)>=alone&&alone>0);
   assert.equal(assignResident(game, s, h.residents![0].id, 'farm'), null);
   h.store = {};
   clock += 24 * 3_600_000;
@@ -209,6 +210,7 @@ test('outposts: founded on a fitting island with materials brought, working by t
   const cap = outpostCap(o.kind, 1);
   const used = Object.values(o.store).reduce((a, n) => a + (n ?? 0), 0);
   assert.ok(Math.abs(used - cap) < 1, `full: ${used}/${cap}`);
+  assert.ok(Math.abs(Object.values(o.accounting?.made??{}).reduce<number>((n,x)=>n+Number(x),0)-used)<.001);
   // Hauled into the hold.
   assert.equal(outpostOrder(game, s, o.id, 'haul'), null);
   assert.ok(Object.values(ship.cargo).reduce((a, n) => a + (n ?? 0), 0) > 0);
@@ -254,6 +256,7 @@ test('a raid: ten minutes’ warning; driven off, the store is kept and the raid
   clock += 11 * 60_000;
   stepEstate(game);
   assert.ok((o.store.fish ?? 0) <= 70 && (o.store.fish ?? 0) >= 40, `stripped: ${o.store.fish}`);
+  assert.equal(o.accounting?.lost?.fish,100-(o.store.fish??0));
   // A fort holds.
   o.guard = 'fort';
   o.store = { fish: 100 };

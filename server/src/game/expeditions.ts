@@ -699,8 +699,7 @@ export function onYardCaptainSunk(game: Game, ship: ShipEntity): void {
         s.profile.blueprints.push('ghost_timbers');
         lines.push('the plans for Ghost Timbers');
       }
-      if (game.rng.chance(0.35)) {
-        grantPlan(game, s, 'masterwork');
+      if (game.rng.chance(0.35) && grantPlan(game, s, 'masterwork')) {
         lines.push('an old master\'s ship plan');
       }
     }

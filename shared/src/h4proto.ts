@@ -31,6 +31,7 @@ export interface ObjMark {
   /** She may visit it now; a guard stands before it. */
   ready: boolean;
   guarded: boolean;
+  availableAt?:number;
 }
 
 export interface AdvView {

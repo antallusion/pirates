@@ -552,12 +552,17 @@ export function rollPlan(game: Game, quality: PlanQuality, classId: ShipClassId 
 }
 
 /** Found in a sea chest or a hoard. */
-export function grantPlan(game: Game, s: PlayerSession, quality: PlanQuality): void {
+export function grantPlan(game: Game, s: PlayerSession, quality: PlanQuality): boolean {
   const p = s.profile!;
-  if (p.plans.length >= 8) return;
+  if (p.plans.length >= 8) {
+    game.sendTo(s, { t: 'toast', msg: 'Места для найденного чертежа нет. Используйте один из своих на верфи при постройке корабля.', kind: 'bad' });
+    return false;
+  }
   const plan = rollPlan(game, quality, null);
   p.plans.push(plan);
+  game.pushSelf(s, true);
   game.toastShip(s.ship!, `Among the papers: a ${quality} ship plan (${plan.variants.map((v) => VARIANTS[v].name).join(', ')}).`, 'gold');
+  return true;
 }
 
 /** Buy one of the port's figureheads (the first, unless named) for the ship you sail. */

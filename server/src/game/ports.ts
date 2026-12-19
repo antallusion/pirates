@@ -1,3 +1,4 @@
+import { towReceipts } from './prizes.ts';
 // Port services: market, chandlery (ammo), tavern (crew, rumours), shipyard, contracts board,
 // harbour master (pardons, insurance). Every action is validated against the docked port.
 
@@ -72,7 +73,7 @@ import { pardonCost } from './player.ts';
 import type { ShipEntity } from './ship.ts';
 import { onSaleDeeds } from './progression.ts';
 import { ownGood, ownMarket, ownTrade } from './ownstock.ts';
-import { goodBuyCheck, lackSilver, pickupAfterSale, questBuys, sendBuyFail } from './buyfail.ts';
+import { keptCargo, unitVolume, goodBuyCheck, lackSilver, pickupAfterSale, questBuys, sendBuyFail } from './buyfail.ts';
 import { dealOfDay, onSale, talentPriceMods } from './tradefx.ts';
 import { portFence } from './smugglefx.ts';
 import { tx } from '../../../shared/src/sim/shipstats.ts';
@@ -203,6 +204,8 @@ export function buildPortView(game: Game, s: PlayerSession, port: Port): PortVie
   const tier = port.shipyardTier;
   const favor = eventFavor(game, port); // the port's news puts its jobs first on the board
   const view: PortView = {
+    towReceipts: towReceipts(s, port),
+    basket:true,protectedGoods:keptCargo(s),volumes:Object.fromEntries(Object.keys(market.goods).map(g=>[g,unitVolume(ship,g as GoodId)])),
     portId: port.id,
     market: marketRows(market, mods).map((r) => (r.good === 'provisions' && famineAt(game, port) ? { ...r, relief: GOODS.provisions.basePrice } : r)),
     ammoPrices,
@@ -350,6 +353,7 @@ export function trade(game: Game, s: PlayerSession, port: Port, good: GoodId, qt
     // Forged Papers rank 2: the Brokers stamp what they sell you.
     if (def.contraband && port.faction === 'brokers' && ship.rank('smg_forged_papers') >= 2) p.smuggle.stamped[good] = (p.smuggle.stamped[good] ?? 0) + qty;
     game.db.ledger(s.accountId, 'buy', -price, `${qty} ${good} @ ${port.id}`);
+    game.sendTo(s,{t:'deal_receipt',port:port.id,good,qty,gross:quoted,fees:levy,net:-price,basis:price});
     renownTrade(game, s, port, price); // the flag's deeds, the week's trade (docs/16 #26–27)
     return null;
   }
@@ -395,7 +399,8 @@ export function trade(game: Game, s: PlayerSession, port: Port, good: GoodId, qt
   // bought here lately: never back for more than it cost — no buy low, sell high in one port (priceseason.ts)
   const over = gm.flat ? 0 : sameportOver(game, p, port.id, good, n, price + exotic + gilded);
   p.gold += price + exotic + gilded - over;
-  taxSale(game, s, price); // the guild's share
+  const share=taxSale(game, s, price);
+  game.sendTo(s,{t:'deal_receipt',port:port.id,good,qty:-n,gross:gross+exotic+gilded,fees:levy+share+over,net:price+exotic+gilded-over-share,basis:basis*n}); // the guild's share
   ownTrade(game, p, port, good, n);
   const profit = price - over - basis * n;
   p.stats.tradeProfit += Math.max(0, profit);

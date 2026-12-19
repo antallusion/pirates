@@ -1,3 +1,7 @@
+import { hullOf, shoreGap, REACH_SHORE, REACH_SLACK } from '../../../shared/src/data/reach.ts';
+import { closestOnPolygon } from '../../../shared/src/math.ts';
+const landingIsle = new WeakMap<object, number>();
+const settling = new WeakMap<object, number>();
 // Auto-sail to a mark on the chart (docs/16 #36). The helm is the server's (the client only sends rudder and sail),
 // so the helmsman steers here: a route over the nav grid round the islands and reefs, beating to windward on the
 // better tack, feeling ahead for shoal water; and he hands the wheel back the moment there is danger — a hostile
@@ -178,7 +182,7 @@ const CREEP_LIST: Blocker[] = [];
 /** One tick of the creep to (tx, ty): her head for it, easy canvas — when her hull a few metres on along it keeps clear
  *  of every blocker's own margin (the coast's band, a pier, a hulk, a skerry) and her keel of the reefs. False: no
  *  clear water that way (the usual helm decides). */
-function creepStep(game: Game, ship: ShipEntity, tx: number, ty: number): boolean {
+function creepStep(game: Game, ship: ShipEntity, tx: number, ty: number, ease = false): boolean {
   const { x, y } = ship.state;
   const want = headingOf(tx - x, ty - y);
   const v = headingVec(want);
@@ -187,7 +191,7 @@ function creepStep(game: Game, ship: ShipEntity, tx: number, ty: number): boolea
   const list = blockersNear(game.world, nx, ny, ship.stats.length + 40, CREEP_LIST);
   if (hullClearance({ x: nx, y: ny, heading: want }, ship.stats.length, ship.stats.beam, list) < 3) return false;
   if (ship.cls.passive.id !== 'shallow_runner' && reefDepthAt(game.world, nx, ny) < draftOf(ship) + 0.3) return false;
-  ship.input = { rudder: clamp(angleDiff(ship.state.heading, want) * 2.2, -1, 1), sailTarget: Math.hypot(tx - x, ty - y) > 90 ? 0.6 : CREEP_SAIL };
+  ship.input = { rudder: clamp(angleDiff(ship.state.heading, want) * 2.2, -1, 1), sailTarget: ease ? 0 : Math.hypot(tx - x, ty - y) > 90 ? 0.6 : CREEP_SAIL };
   return true;
 }
 const CREEP_SAIL = 0.35;
@@ -742,10 +746,34 @@ export function stepAutosail(game: Game): void {
       ship.input = { rudder: 0, sailTarget: 0 };
       continue;
     }
-    if (Math.min(d, toEnd) < CREEP_FROM && game.now - (run.creepAt ??= game.now) < CREEP_SEC && creepStep(game, ship, run.x, run.y)) continue;
+    // A precise landing mark is just outside the beach. Ease off before the hull drifts through the landing zone.
+    let landingGap: number | undefined;
+    if (near === 6 && d < CREEP_FROM) {
+      if (!landingIsle.has(run)) landingIsle.set(run, game.world.islands.findIndex(i =>
+        Math.hypot(i.x-run.x,i.y-run.y) <= i.radius+6 && closestOnPolygon(run.x,run.y,i.poly).d2 <= 36));
+      const beach = game.world.islands[landingIsle.get(run)!];
+      if (beach) {
+        const gap = shoreGap(hullOf(ship), beach, beach.radius, CREEP_FROM);
+        if (gap <= REACH_SHORE - 6) {
+          stopAutosail(game, s, 'arrived');
+          continue;
+        }
+        landingGap = gap;
+      }
+    }
+    if (Math.min(d, toEnd) < CREEP_FROM && game.now - (run.creepAt ??= game.now) < CREEP_SEC && creepStep(game, ship, run.x, run.y, landingGap !== undefined && landingGap < 110 && ship.state.speed > 3)) continue;
     if (Math.min(d, toEnd) >= CREEP_FROM) run.creepAt = undefined;
+    const shortOfBeach = landingGap !== undefined && landingGap > REACH_SHORE + REACH_SLACK;
+    // Let residual motion finish the approach, without steering into an obstruction.
+    if (shortOfBeach && landingGap! < 55 && ship.state.speed > 0.5) {
+      if (!settling.has(run)) settling.set(run, game.now);
+      if (game.now - settling.get(run)! < 5) {
+        ship.input = { rudder: 0, sailTarget: 0 };
+        continue;
+      }
+    }
     if (toEnd <= near) {
-      stopAutosail(game, s, 'arrived');
+      stopAutosail(game, s, shortOfBeach ? 'stuck' : 'arrived');
       continue;
     }
     // the last stretch to her end (a mark by a shore): as near as she safely comes
@@ -776,7 +804,7 @@ export function stepAutosail(game: Game): void {
       }
       if (moved < 60 || round) {
         if (++run.replans > AUTOSAIL_REPLANS && toEnd <= Math.max(near * 4, 600)) {
-          stopAutosail(game, s, 'arrived');
+          stopAutosail(game, s, shortOfBeach ? 'stuck' : 'arrived');
           continue;
         }
         // Never 100 m nearer in AUTOSAIL_GIVEUP seconds, plan after plan: no water leads there at all (a wall she has no
@@ -798,7 +826,7 @@ export function stepAutosail(game: Game): void {
     // No clear water ahead in the last stretch to a mark by a shore (a great hull's lead line reaches past her mark onto
     // the coast beyond it): she is as near as she safely comes — arrived, hove to, not «foul water ahead».
     if (h === null && last) {
-      stopAutosail(game, s, 'arrived');
+      stopAutosail(game, s, shortOfBeach ? 'stuck' : 'arrived');
       continue;
     }
     // No clear water ahead at all: a new plan from where she lies.

@@ -150,7 +150,7 @@ export class ClientState {
   /** Captains hailing her to trade (the Company screen's card). */
   hails: string[] = [];
   /** docs/16 #35: groupmates' signal flags on the charts, with when they came (performance.now s). */
-  signals: { from: string; kind: SignalKind; x: number; y: number; at: number }[] = [];
+  signals: { from: string; kind: SignalKind; intent?: 'wait' | 'retreat'; x: number; y: number; at: number }[] = [];
   /** docs/16 #32: the sea's goals of the week, and when they were told (performance.now s). */
   worldGoals: WorldGoalView[] = [];
   worldGoalsAt = 0;
@@ -482,7 +482,7 @@ export class ClientState {
         this.lfgGoal = m.lfgGoal ?? null;
         break;
       case 'signal':
-        this.signals = [...this.signals.filter((x) => now - x.at < SIGNAL_TTL && x.from !== m.from), { from: m.from, kind: m.kind, x: m.x, y: m.y, at: now }];
+        this.signals = [...this.signals.filter((x) => now - x.at < SIGNAL_TTL && x.from !== m.from), { from: m.from, kind: m.kind, intent: m.intent, x: m.x, y: m.y, at: now }];
         break;
       case 'voyage':
         this.voyage = m.on ? { v: m.v ?? 0, x: m.x ?? 0, y: m.y ?? 0, left: m.left ?? 0, tail: m.tail ?? 0, at: now, ...(m.ferry ? { ferry: m.ferry } : {}) } : null;
@@ -857,12 +857,12 @@ export class ClientState {
         // Each tangent no longer than the chord between the two samples (a twentieth over, for the arc of a turn): a ship whose word of her speed
         // is not her way (a great one swims on her own scale, 3× below what she says) overshot each sample and came
         // back to it — ten small steps back a second (QA circle, 2026-10-05: «другие корабли дёргаются»).
-        const chord = Math.hypot(c.x - a.x, c.y - a.y) * 1.05;
+        const distance = Math.hypot(c.x - a.x, c.y - a.y), chord = distance * 1.05;
         const va = Math.min(a.spd * SPEED_SCALE * span, chord), vc = Math.min(c.spd * SPEED_SCALE * span, chord);
         const x = h00 * a.x + h10 * Math.sin(a.h) * va + h01 * c.x + h11 * Math.sin(c.h) * vc;
         const y = h00 * a.y - h10 * Math.cos(a.h) * va + h01 * c.y - h11 * Math.cos(c.h) * vc;
         // A jump (a teleport, a respawn) is no curve: straight between the two.
-        const jump = Math.hypot(c.x - a.x, c.y - a.y) > Math.max(60, (a.spd + c.spd) * SPEED_SCALE * span * 2);
+        const jump = distance > Math.max(60, (a.spd + c.spd) * SPEED_SCALE * span * 2);
         s.cur = { ...c, x: jump ? lerp(a.x, c.x, t) : x, y: jump ? lerp(a.y, c.y, t) : y, h: lerpAngle(a.h, c.h, t), spd: lerp(a.spd, c.spd, t), sail: lerp(a.sail, c.sail, t) };
       }
     }

@@ -59,7 +59,7 @@ import { questAct } from '../../../shared/src/data/questact.ts'; // owner, 2026-
 import { customsSearch } from './smugglefx.ts';
 import { admiraltyById, isAdmId } from '../../../shared/src/data/admiralty.ts'; // docs/19 E15
 import { contractDone } from './admiralty.ts';
-import { campaignDone, campaignTick } from './campaign.ts'; // docs/36, the main campaign
+import { campaignDone, campaignTick, assignedOpponent } from './campaign.ts'; // docs/36, the main campaign
 import { LOCAL_R, farVoyage, localTick, questHome } from './questlocal.ts';
 import { ownIsland } from './estate.ts';
 import { xpThreat } from '../../../shared/src/data/xpcurve.ts';
@@ -719,7 +719,9 @@ export function questEvent(game: Game, s: PlayerSession, ev: QuestEvent): void {
       // A step of buying, hiring or filling that is done already or cannot be done (a full crew, a full hold): counted.
       const moot = stepMoot(s, st, game, q.kind === 'campaign');
       if (moot) game.sendTo(s, { t: 'toast', msg: moot, kind: 'info' });
-      const gained = moot ? Math.max(1, stepCount(st) - qs.progress) : st.type === 'sink' && ev.k === 'sink' && qs.leader !== undefined && ev.victim.id === qs.leader ? Math.max(1, stepCount(st) - qs.progress) : stepGain(game, s, st, ev);
+      const gained = moot ? Math.max(1, stepCount(st) - qs.progress) : st.type === 'sink' && ev.k === 'sink' && qs.leader !== undefined && ev.victim.id === qs.leader ? Math.max(1, stepCount(st) - qs.progress) : stepGain(game, s, st, ev,
+        q.kind === 'campaign' && (ev.k === 'sink' || ev.k === 'board') &&
+        assignedOpponent(s, qs.id, qs.step, ev.victim));
       if (gained <= 0) break;
       if (kill && !moot && q.kind !== 'campaign') spent = true;
       qs.progress += gained;
@@ -890,7 +892,7 @@ export function chartableLeft(game: Game, s: PlayerSession): number {
 /** The step types stepMoot double-checks (tests: every buy/hire step has its check). */
 export const MOOT_STEPS = ['buy', 'recruit'] as const;
 
-function stepGain(game: Game, s: PlayerSession, st: QuestStep, ev: QuestEvent): number {
+function stepGain(game: Game, s: PlayerSession, st: QuestStep, ev: QuestEvent, assigned = false): number {
   const ship = s.ship!;
   switch (st.type) {
     case 'visit':
@@ -924,11 +926,11 @@ function stepGain(game: Game, s: PlayerSession, st: QuestStep, ev: QuestEvent): 
       if (st.role && ev.victim.npcRole !== st.role && !(st.role === 'patrol' && ev.victim.npcRole === 'hunter')) return 0;
       if (st.minTier && ev.victim.cls.tier < st.minTier) return 0;
       if (st.minShip && !fairFight(s, ev.victim, st.minShip)) return 0;
-      if (st.near && !inWater(st.near, ev.victim.state.x, ev.victim.state.y, NEAR_FIGHT)) return 0;
+      if (!assigned && st.near && !inWater(st.near, ev.victim.state.x, ev.victim.state.y, NEAR_FIGHT)) return 0;
       return 1;
     case 'board':
       if (ev.k !== 'board') return 0;
-      if (st.near && !inWater(st.near, ev.victim.state.x, ev.victim.state.y, NEAR_FIGHT)) return 0;
+      if (!assigned && st.near && !inWater(st.near, ev.victim.state.x, ev.victim.state.y, NEAR_FIGHT)) return 0;
       return st.minShip && !fairFight(s, ev.victim, st.minShip) ? 0 : 1;
     // docs/36, the campaign: an island's waters reached at sea; an island of her own; works laid on it; men signed on.
     case 'isle': {

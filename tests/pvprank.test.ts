@@ -189,6 +189,8 @@ test('the month turns: the tally kept as the month before, the table read from e
   rankOf(game, A.profile!).season.pts = 60;
   rankOf(game, B.profile!).season.pts = 80;
   const v = pvpRankView(game, A);
+  assert.ok(v.peers?.rows.some(r=>r.name===A.name));
+  assert.ok(v.peers!.rows.every((r,i)=>r.rank===i+1&&r.level>=v.peers!.min&&r.level<=v.peers!.max));
   assert.equal(v.rank, 2);
   assert.deepEqual(v.top.map((r) => r.name), ['Bram Brine', 'Anne Brine']);
   assert.doesNotMatch(JSON.stringify(v), /"acc"|accountId|email|token/);

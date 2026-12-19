@@ -18,6 +18,9 @@ export interface WayData {
 /** One kind of her fallen: how many, how many may come back now (the hammocks, the slots, the might), and the price of
  *  those (silver for the line kinds and the creatures of the sea, doubloons for the shop's creatures). */
 export interface ResRow {
+  expiresAt?:number;
+  harborPrice?:number;
+  fieldPrice?:number;
   u: UnitId;
   n: number;
   room: number;

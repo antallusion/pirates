@@ -35,6 +35,8 @@ interface DutchState {
   ship: number | null;
 }
 
+// Only a fresh approach can call the echo.
+const cleared = new WeakMap<Game, Set<PlayerSession['accountId']>>();
 const states = new WeakMap<Game, DutchState>();
 function ds(game: Game): DutchState {
   let s = states.get(game);
@@ -71,6 +73,7 @@ export function weekPlan(game: Game): WeekPlan {
   const battle = spotNear(game, rng, seas[PAGES] ?? 'dead_mans_expanse') ?? pages[0];
   S.plan = { week, pages, battle, riddle: week % RIDDLES.length };
   S.ship = null;
+  cleared.delete(game);
   return S.plan;
 }
 
@@ -131,7 +134,9 @@ export function stepDutchman(game: Game): void {
     // All five pages and at his island: he rises (one Dutchman at a time).
     const S = ds(game);
     const live = S.ship !== null && game.ships.get(S.ship)?.alive;
-    if (!live && progress(game, p).length >= PAGES && Math.hypot(plan.battle.x - ship.state.x, plan.battle.y - ship.state.y) < BATTLE_R) rise(game, s, plan);
+    const near = Math.hypot(plan.battle.x - ship.state.x, plan.battle.y - ship.state.y);
+    if (near > BATTLE_R + 100) cleared.get(game)?.delete(s.accountId);
+    if (!live && !cleared.get(game)?.has(s.accountId) && progress(game,p).length >= PAGES && near < BATTLE_R) rise(game,s,plan);
   }
 }
 
@@ -160,7 +165,13 @@ function rise(game: Game, s: PlayerSession, plan: WeekPlan): void {
 /** He goes down: the first this week wins his figurehead and the title; after that, silver from his echo. */
 export function dutchmanSunk(game: Game, victim: ShipEntity, killer: ShipEntity | null): void {
   if (!victim.dutchman) return;
-  ds(game).ship = null;
+  const state = ds(game);
+  if (state.ship !== victim.id) return;
+  state.ship = null;
+  const point = weekPlan(game).battle;
+  let done = cleared.get(game);
+  if (!done) cleared.set(game, done = new Set());
+  for (const q of game.sessions) if (q.ship && Math.hypot(q.ship.state.x-point.x,q.ship.state.y-point.y) < BATTLE_R + 100) done.add(q.accountId);
   const s = killer ? game.sessionOf(killer) : null;
   if (!s?.profile) return;
   const g = groupOfAccount(game, s.accountId);
@@ -185,7 +196,9 @@ export function dutchmanSunk(game: Game, victim: ShipEntity, killer: ShipEntity 
       game.sendTo(m, { t: 'toast', msg: 'The Dutchman has gone down this week already; his echo pays you in silver.', kind: 'gold' });
       game.grantXp(m, bossXp(m.profile!.level, 1500), 'The Dutchman’s echo', true);
     }
+    done.add(m.accountId);
     game.pushSelf(m, true);
+    sendDutchman(game,m,true);
   }
 }
 

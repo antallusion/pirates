@@ -24,7 +24,7 @@ import type { ArmyStack, UnitId } from '../../../shared/src/data/army.ts';
 import { PICKED_TIER, TIER_SHIP_LEVEL, mightCap, mightRoom } from '../../../shared/src/data/town.ts';
 import type { DwellRow, DwellView } from '../../../shared/src/h3proto.ts';
 import {
-  FALLEN_BATTLES, FIELD_RANGE, RES_OFFER_SILVER, RES_OFFER_STACKS, RSCROLL_MAX, fallenByKind, fallenTrim, resKeeps, resPremium, resPrice,
+  FALLEN_KEEP_H, FALLEN_BATTLES, FIELD_RANGE, RES_OFFER_SILVER, RES_OFFER_STACKS, RSCROLL_MAX, fallenByKind, fallenTrim, resKeeps, resPremium, resPrice,
 } from '../../../shared/src/data/resurrect.ts';
 import type { FallenRec, ResPlace } from '../../../shared/src/data/resurrect.ts';
 import { PRICE_MAX, PRICE_MIN, REFILL_RATE, dayOf } from '../../../shared/src/data/shop.ts';
@@ -244,7 +244,8 @@ export function resView(game: Game, s: PlayerSession): ResView {
     const at = x.prem ? 'way' : place === 'none' ? 'way' : place;
     const p = resPrice(x.u, x.room, at);
     const one = resPrice(x.u, x.n, at);
-    rows.push({ u: x.u, n: x.n, room: x.room, prem: x.prem, silver: x.room ? p.silver : one.silver, doubloons: x.room ? p.doubloons : one.doubloons, ...(x.why ? { why: x.why } : {}) });
+    const first=rec.list.filter(r=>r.u===x.u).reduce((a,r)=>Math.min(a,r.at),Infinity);
+    rows.push({expiresAt:first+FALLEN_KEEP_H*3600000,harborPrice:resPrice(x.u,x.room,'port').silver,fieldPrice:resPrice(x.u,x.room,'field').silver, u: x.u, n: x.n, room: x.room, prem: x.prem, silver: x.room ? p.silver : one.silver, doubloons: x.room ? p.doubloons : one.doubloons, ...(x.why ? { why: x.why } : {}) });
     fallen += x.n;
     if (x.room > 0 && (x.prem || place !== 'none')) {
       silver += p.silver;

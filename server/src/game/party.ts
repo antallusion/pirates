@@ -317,8 +317,120 @@ function memberView(game: Game, g: Group, accountId: number): PartyMember | null
   };
 }
 
+import {WORLD_SIZE} from '../../../shared/src/constants.ts';
+import {randomUUID} from 'node:crypto';
+import type {ClientMsg as FleetMsg} from '../../../shared/src/protocol.ts';
+
+type Rally = { roster: string; next: number; mark?:{by:number;x:number;y:number;until:number}; poll?:{id:string;until:number;votes:Record<number,boolean>} };
+const rallies=new WeakMap<Group,Rally>();
+function fleetState(game: Game,g:Group){
+ const roster=g.leader+'/'+g.members.join(',');
+ let v=rallies.get(g);
+ if(!v||v.roster!==roster){v={roster,next:0};rallies.set(g,v);}
+ const now=game.wallNow();
+ if(v.mark&&now>=v.mark.until)delete v.mark;
+ if(v.poll&&now>=v.poll.until)delete v.poll;
+ return v;
+}
+export function fleetOrder(game:Game,s:PlayerSession,m:Extract<FleetMsg,{t:'fleet_order'}>):string|null{
+ const g=groupOfAccount(game,s.accountId);
+ if(!g)return 'Сначала вступите в группу';
+ const v=fleetState(game,g),now=game.wallNow(),me=s.accountId;
+ if(m.action==='drill')return trainPair(game,g,s,m);
+ if(m.action==='thanks'){
+   if(!Number.isSafeInteger(m.to)||m.to===me)return 'Выберите наставника';
+   const pair=sharedPassages(game,g).find(r=>(r.a===me&&r.b===m.to)||(r.b===me&&r.a===m.to));
+   if(!pair||pair.thanks)return 'Нужен совместный переход без предыдущей оценки';
+   const id=Math.min(me,m.to)+'-'+Math.max(me,m.to);
+   if(game.db.getKv<number>('fleet:thanks:'+id))return 'Оценка уже дана';
+   game.db.setKv('fleet:thanks:'+id,m.to);
+   logs.get(v)!.get(id)!.thanks=m.to;
+ }else if(m.action==='vote'){
+  if(!v.poll||m.id!==v.poll.id||typeof m.yes!=='boolean')return 'Проверка завершена';
+  if(v.poll.votes[me]!==undefined)return 'Ответ уже принят';
+  v.poll.votes[me]=m.yes;
+ }else if(m.action==='clear'){
+  if(v.mark?.by!==me)return 'Маяк может убрать только автор';
+  delete v.mark;
+ }else{
+  if(v.next>now)return 'Подождите две секунды';
+  if(m.action==='check'){
+   if(g.leader!==me)return 'Проверку начинает лидер';
+   if(v.poll)return 'Проверка уже идёт';
+   v.poll={id:randomUUID(),until:now+60000,votes:{[me]:true}};
+  }else if(m.action==='mark'){
+   if(v.mark&&v.mark.by!==me)return 'В группе уже есть маяк';
+   if(![m.x,m.y].every(n=>Number.isFinite(n)&&n>=0&&n<=WORLD_SIZE))return 'Точка за краем карты';
+   v.mark={by:me,x:Math.round(m.x),y:Math.round(m.y),until:now+300000};
+  }else return 'Неизвестная команда';
+  v.next=now+2000;
+ }
+ pushGroup(game,g);
+ return null;
+}
+type Passage={thanks?:number;x:number;y:number;port:string|null;arrived:boolean;start:number};
+const logs=new WeakMap<Rally,Map<string,Passage>>();
+function sharedPassages(game:Game,g:Group){
+ const v=fleetState(game,g);let log=logs.get(v);
+ if(!log){log=new Map();logs.set(v,log);}
+ const pairs:{a:number;b:number;thanks?:number}[]=[];
+ for(const [i,a] of g.members.entries())for(const b of g.members.slice(i+1)){
+   const id=Math.min(a,b)+'-'+Math.max(a,b),u=game.sessionByAccount(a),w=game.sessionByAccount(b);
+   const x=u?.ship,y=w?.ship,r=log.get(id);
+   if(r?.arrived){pairs.push({a,b,thanks:r.thanks});continue;}
+   if(!x||!y||!u||!w||u.disconnectedAt!==null||w.disconnectedAt!==null||!x.alive||!y.alive||Math.hypot(x.state.x-y.state.x,x.state.y-y.state.y)>1500){log.delete(id);continue;}
+   if(x.docked&&y.docked&&x.docked===y.docked){
+     if(r&&r.port!==x.docked&&game.now-r.start>=60&&Math.hypot(x.state.x-r.x,x.state.y-r.y)>1000){
+       r.arrived=true;r.thanks=game.db.getKv<number>('fleet:thanks:'+id)??undefined;pairs.push({a,b,thanks:r.thanks});
+     }else log.set(id,{x:x.state.x,y:x.state.y,port:x.docked,start:game.now,arrived:false});
+   }
+ }
+ return pairs;
+}
+type Maneuver='wind'|'turn'|'hold';
+type Drill={id:string;a:number;b:number;stage:'offer'|'play'|'end';round:number;hp:[number,number];until:number;moves:Partial<Record<number,Maneuver>>;last?:[Maneuver,Maneuver];winner?:number};
+const drills=new WeakMap<Rally,Drill>();
+function duelFor(v:Rally,now:number){
+ const match=drills.get(v);
+ if(match&&match.until<=now){drills.delete(v);return;}
+ return match;
+}
+function drillView(game:Game,g:Group){
+ const match=duelFor(fleetState(game,g),game.wallNow());
+ if(!match)return;
+ const {moves,...open}=match;
+ return {...open,hp:[...open.hp] as [number,number],ready:Object.keys(moves).map(Number)};
+}
+function trainPair(game:Game,g:Group,s:PlayerSession,m:Extract<FleetMsg,{action:'drill'}>):string|null{
+ const now=game.wallNow(),r=fleetState(game,g),v=duelFor(r,now),me=s.accountId;
+ const atPort=(id:number)=>{const p=game.sessionByAccount(id);return p&&p.disconnectedAt===null&&p.ship?.docked;};
+ if(m.do==='ask'){
+   if(v||r.next>now||!m.to||m.to===me||!g.members.includes(m.to)||!atPort(me)||atPort(m.to)!==atPort(me))return 'Для дуэли нужны два участника в одном порту и свободная бухта';
+   drills.set(r,{id:randomUUID(),a:me,b:m.to,stage:'offer',round:1,hp:[100,100],until:now+45000,moves:{}});
+   r.next=now+5000;
+ }else{
+   if(!v||v.id!==m.id||![v.a,v.b].includes(me))return 'Дуэль недоступна';
+   if(m.do==='leave'||!atPort(v.a)||atPort(v.a)!==atPort(v.b))drills.delete(r);
+   else if(m.do==='accept'&&v.stage==='offer'&&me===v.b){v.stage='play';v.until=now+60000;}
+   else if(m.do==='move'&&v.stage==='play'&&m.round===v.round&&!v.moves[me]&&m.move&&['wind','turn','hold'].includes(m.move)){
+     v.moves[me]=m.move;
+     const a=v.moves[v.a],b=v.moves[v.b];
+     if(a&&b){
+       const beats={wind:'turn',turn:'hold',hold:'wind'};
+       if(a===b)v.hp=[Math.max(0,v.hp[0]-10),Math.max(0,v.hp[1]-10)];
+       else{const loser=beats[a]===b?1:0;v.hp[loser]=Math.max(0,v.hp[loser]-25);}
+       v.moves={};v.last=[a,b];
+       if(!v.hp[0]||!v.hp[1]){v.stage='end';v.winner=v.hp[0]===v.hp[1]?0:v.hp[0]>0?v.a:v.b;v.until=now+20000;}
+       else{v.round++;v.until=now+60000;}
+     }
+   }else return 'Действие недоступно в этом раунде';
+ }
+ pushGroup(game,g);return null;
+}
+
 export function partyView(game: Game, g: Group): PartyView {
-  return { id: g.id, leader: g.leader, convoy: g.convoy, members: g.members.map((m) => memberView(game, g, m)).filter((x): x is PartyMember => !!x) };
+  const {mark,poll}=fleetState(game,g);
+  return { orders:true,drill:drillView(game,g),crossings:sharedPassages(game,g),...(mark?{mark}:{}),...(poll?{poll}:{}),id: g.id, leader: g.leader, convoy: g.convoy, members: g.members.map((m) => memberView(game, g, m)).filter((x): x is PartyMember => !!x) };
 }
 
 export function pushParty(game: Game, s: PlayerSession): void {

@@ -263,7 +263,7 @@ export const STEP_WORDS: Record<string, T[]> = {
   customs: [['Pass a Crown inspection with contraband aboard.', 'Пройдите досмотр Короны с контрабандой в трюме.']],
   contraband: [['Sell contraband at a black market: {n}.', 'Продайте контрабанду на чёрном рынке: {n}.']],
   // the opening (owner, 2026-10-19): the shops of {hub}, step by step; a stack of the sea's creatures; a town founded
-  buy_provisions: [['Buy provisions at the market of {hub}.', 'Купите провизию на рынке порта {hub}.']],
+  buy_provisions: [['Buy provisions at the market in any port.', 'Купите провизию на рынке любого порта.']],
   buy_sailcloth: [['Buy sailcloth at the market for the sails.', 'Купите парусину на рынке — для ремонта парусов.']],
   buy_arms: [['Buy a battery of guns at the yard, or sign on hands at the tavern.', 'Купите пушки на верфи или наймите матросов в таверне.']],
   buy_trade: [['Buy a good to trade at the market: carry it where it sells dear.', 'Купите на рынке товар для торговли — его выгодно продать в другом порту.']],

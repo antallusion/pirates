@@ -3,6 +3,7 @@
 import { detailAttr } from './detailattr.ts'; // the detail card (owner, 2026-10-30)
 import { mountFallen } from './waystation.ts'; // docs/35
 import { bindCompanion, bottleCard, chestCard, companionCard, petsCard } from './companion.ts';
+import { FIGUREHEADS, VARIANTS } from '../../../shared/src/data/shipbuild.ts';
 import { GOODS, isStore } from '../../../shared/src/data/goods.ts';
 import { ask, askHtml } from './confirm.ts';
 import { holdFill, holdTotal } from '../../../shared/src/data/overload.ts'; // forum 2026-10-30: the overload, the jettison's hold after
@@ -199,6 +200,20 @@ export function renderSunk(root: HTMLElement, lost: { cargoValue: number; crew: 
   root.querySelector('button')!.onclick = close;
 }
 
+function yardStores(self: NonNullable<ClientState['self']>): string {
+  const ru = lang() === 'ru';
+  const items = self.figureheads.filter(f => FIGUREHEADS[f]);
+  const plans = self.plans;
+  if (!items.length && !plans.length) return '';
+  const grade = { common: 'Обычный', good: 'Добротный', masterwork: 'Мастерский', legendary: 'Легендарный' };
+  return `<div class="card" data-yard-stores style="overflow-wrap:anywhere">
+    <h4 class="card-h">${ru ? 'Носовые фигуры и чертежи' : 'Figureheads and plans'}</h4>
+    ${items.map(f => `<p><b>${esc(FIGUREHEADS[f].name)}</b> · ${ru ? 'Фигура в запасе' : 'Spare figurehead'}<br><span class="muted">${esc(FIGUREHEADS[f].description)}</span></p>`).join('')}
+    ${plans.map(x => `<p><b>${esc(ru ? grade[x.quality] : x.quality)} ${ru ? 'чертёж' : 'plan'}</b> · ${x.classId ? esc(SHIP_CLASSES[x.classId]?.name ?? x.classId) : ru ? 'Любой корпус' : 'Any hull'} · ${ru ? 'Осталось' : 'Uses left'} ${x.uses > 1000 ? '∞' : x.uses}<br><span class="muted">${x.variants.map(v => esc(VARIANTS[v]?.name ?? v)).join(' · ')}</span></p>`).join('')}
+    <p class="muted">${ru ? 'На верфи откройте «Постройка на заказ» и выберите фигуру или чертёж. Фигура расходуется при заказе.' : 'Select these at the shipyard under Build to order. Placing the order uses the figurehead.'}</p>
+  </div>`;
+}
+
 export function renderShip(root: HTMLElement, state: ClientState, send?: (m: ClientMsg) => void, openGear?: () => void, openLook?: () => void, scuttle?: () => void): void {
   const self = state.self;
   const st = state.ownStats;
@@ -251,7 +266,7 @@ export function renderShip(root: HTMLElement, state: ClientState, send?: (m: Cli
         <div class="forge-grid"><button class="btn btn-small" data-craft="round">${icon('ammo_round', '', 'ico-sm')}${esc(L('ship.forgeRound'))}</button><button class="btn btn-small" data-craft="chain">${icon('ammo_chain', '', 'ico-sm')}${esc(L('ship.forgeChain'))}</button><button class="btn btn-small" data-craft="grape">${icon('ammo_grape', '', 'ico-sm')}${esc(L('ship.forgeGrape'))}</button><button class="btn btn-small" data-craft="planks">${icon('good_planks', '', 'ico-sm')}${esc(L('ship.forgePlanks'))}</button></div></div>` : ''}
     </div><div>
       <h3 class="title-sm" style="font-size:20px">${esc(L('ship.contracts'))}</h3>${self.contracts.map((c) => `<div class="card quest-card small">${icon(c.kind === 'bounty' ? 'wanted' : c.kind === 'delivery' && c.good ? `good_${c.good}` : 'map_contract', '', 'quest-ico')}<div class="quest-body"><b>${esc(serverText(c.title))}</b><div class="reward">${money(c.reward)}${xpBadge(c.xp)}</div></div></div>`).join('') || `<p class="muted">${esc(L('ship.noContracts'))}</p>`}
-      ${coloursCard(state)}${researchCard(state)}${self.loadout.trophy ? trophyCard(self.loadout.trophy) : ''}${companionCard(state)}${petsCard(state)}${chestCard(state)}${bottleCard(!self.dockedAt)}
+      ${yardStores(self)}${coloursCard(state)}${researchCard(state)}${self.loadout.trophy ? trophyCard(self.loadout.trophy) : ''}${companionCard(state)}${petsCard(state)}${chestCard(state)}${bottleCard(!self.dockedAt)}
     </div></div></div>`;
   root.querySelector<HTMLElement>('[data-open-gear]')?.addEventListener('click', () => openGear?.());
   root.querySelector<HTMLElement>('[data-open-look]')?.addEventListener('click', () => openLook?.());

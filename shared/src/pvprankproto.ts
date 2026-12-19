@@ -35,6 +35,7 @@ export interface PvpRankView {
   /** Her kills in a row without a death to a captain, and her best. */
   streak: number;
   best: number;
+  peers?: { min:number;max:number;total:number;rows:PvpRow[] };
   top: PvpRow[];
   /** How many captains have points this month. */
   ranked: number;

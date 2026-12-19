@@ -9,7 +9,8 @@ import { ignores } from './friends.ts';
 import { groupOfAccount } from './party.ts';
 import type { PlayerSession } from './player.ts';
 
-export function sendSignal(game: Game, s: PlayerSession, kind: SignalKind): string | null {
+export function sendSignal(game: Game, s: PlayerSession, kind: SignalKind,intent?:'wait'|'retreat'): string | null {
+  if(intent!==undefined&&(kind!=='regroup'||(intent!=='wait'&&intent!=='retreat')))return 'Unknown signal';
   if (!SIGNALS.includes(kind)) return 'Unknown signal';
   const g = groupOfAccount(game, s.accountId);
   if (!g) return 'You sail alone: there is no one to signal';
@@ -25,7 +26,7 @@ export function sendSignal(game: Game, s: PlayerSession, kind: SignalKind): stri
     const ms = game.sessionByAccount(m);
     if (!ms || ms.disconnectedAt !== null) continue;
     if (ms !== s && ignores(ms, s.accountId)) continue;
-    game.sendTo(ms, { t: 'signal', from: s.name, kind, x, y });
+    game.sendTo(ms, { t: 'signal', from: s.name, kind, x, y,...(intent?{intent}:{}) });
   }
   return null;
 }
