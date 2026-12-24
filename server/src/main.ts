@@ -189,6 +189,8 @@ server.on('upgrade', (req, socket) => {
     return;
   }
   const conn = acceptUpgrade(req, socket);
+  // (4002: the old client does not reconnect, it reloads the page — and /play is the 3D game)
+  if (conn && process.env.WORLD_CLOSED === '1') return conn.close(4002, 'outdated');
   if (conn) game.attach(conn);
 });
 
@@ -206,7 +208,10 @@ if (process.env.ZONE) {
   const zp = await zone.listen(Number(process.env.ZONE_PORT ?? 9300), process.env.ZONE_HOST ?? '127.0.0.1');
   console.log(`[${GAME_NAME}] zone ${process.env.ZONE} (${[...zone.regions].join(', ')}), mesh on ${zp}`);
 }
-game.start();
+// WORLD_CLOSED=1 (owner, 2026-12-24: «полностью отключай 2д и классику, оставляй только 3д»): the classic sea stands
+// still — no captains, no notices, no letters; this server goes on with the website, the forum, the sign-in and the bot.
+if (process.env.WORLD_CLOSED !== '1') game.start();
+else console.log('[world] closed: the site, the forum and the sign-in only');
 // The thank-you letter of 2026-10-28 (server/src/game/gift28.ts): once, on the boot after the deploy (one process only).
 if (!process.env.ZONE) giftBoot(game);
 if (!process.env.ZONE) tributeBoot(game); // «дань» to the players who help (tribute.ts)
